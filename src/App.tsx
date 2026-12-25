@@ -4,7 +4,6 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  ChevronUp,
   Eye,
   Film,
   Hand,
@@ -86,7 +85,6 @@ export const App: React.FC = () => {
     return !isMobile && (typeof window !== 'undefined' ? window.innerWidth >= 1024 : true);
   });
   const [sceneMenuOpen, setSceneMenuOpen] = useState(false);
-  const [readoutExpanded, setReadoutExpanded] = useState(() => !detectMobilePortraitLayout().isMobile);
   const [annotationActive, setAnnotationActive] = useState(false);
   const [activeCamPreset, setActiveCamPreset] = useState<CameraPreset>('3d');
   const [readout, setReadout] = useState<PhysicsReadout | null>(null);
@@ -538,7 +536,7 @@ export const App: React.FC = () => {
         />
       </main>
 
-      {/* Top-Left Floating Spatial Cluster: Scene Picker Capsule + Collapsible Physics HUD */}
+      {/* Top-Left Floating Spatial Cluster: Scene Picker Capsule */}
       <div className="floating-top-left">
         <div
           className="scene-pill-wrap glass-surface"
@@ -619,65 +617,6 @@ export const App: React.FC = () => {
             </>
           )}
         </div>
-
-        {/* Collapsible Physics Readout Glass Card */}
-        {readout && (
-          <aside
-            className={`hud-card glass-surface ${readoutExpanded ? '' : 'collapsed'}`}
-            data-liquid-glass={readoutExpanded ? 'sheet' : 'pill'}
-            data-glass-radius={readoutExpanded ? '20' : '999'}
-          >
-            <div
-              className="hud-head"
-              onClick={() => setReadoutExpanded((v) => !v)}
-              role="button"
-              tabIndex={0}
-              title={readoutExpanded ? '点击收起物理读数' : '点击展开物理读数'}
-            >
-              {readoutExpanded ? (
-                <span className={`hud-hand-pill ${readout.handColor}`}>{readout.handName}</span>
-              ) : (
-                <span className="hud-formula-inline">{readout.resultText}</span>
-              )}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 4, opacity: 0.65 }}>
-                {readoutExpanded ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
-              </div>
-            </div>
-
-            {readoutExpanded && (
-              <div className="hud-body">
-                <div className="hud-formula-box">{readout.formula}</div>
-
-                {readout.isOblique && readout.bPerpText && (
-                  <div className="hud-decomp">
-                    <div className="hud-decomp-title">
-                      斜交磁场正交分解（θ = {readout.angleDeg}°）
-                    </div>
-                    <div className="hud-decomp-perp">
-                      <strong>有效 B⊥：</strong>
-                      <span>{readout.bPerpText}</span>
-                    </div>
-                    <div className="hud-decomp-par">
-                      <strong>无效 B∥：</strong>
-                      <span>{readout.bParallelText}</span>
-                    </div>
-                  </div>
-                )}
-
-                <div className="hud-kv">
-                  <span className="hud-k">磁场 B</span>
-                  <span className="hud-v">{readout.bText}</span>
-                  <span className="hud-k">{readout.ivLabel}</span>
-                  <span className="hud-v">{readout.ivText}</span>
-                  <span className="hud-k">{readout.resultLabel}</span>
-                  <span className="hud-v emphasis">{readout.resultText}</span>
-                </div>
-
-                <div className="hud-tip">{readout.tip}</div>
-              </div>
-            )}
-          </aside>
-        )}
       </div>
 
       {/* Top-Right Floating Liquid Glass Utility Capsule */}
