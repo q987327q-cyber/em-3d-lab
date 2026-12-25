@@ -771,12 +771,12 @@ export class TeachingHand3D {
   private innerPivot: THREE.Group;
   private pose: HandPoseType;
   private baseEmissiveColor: THREE.Color;
-  private skinMat: THREE.MeshPhysicalMaterial;
-  private thumbMat: THREE.MeshPhysicalMaterial;
-  private fingersMat: THREE.MeshPhysicalMaterial;
-  private nailMat: THREE.MeshPhysicalMaterial;
+  private skinMat: THREE.MeshStandardMaterial;
+  private thumbMat: THREE.MeshStandardMaterial;
+  private fingersMat: THREE.MeshStandardMaterial;
+  private nailMat: THREE.MeshStandardMaterial;
   private creaseMat: THREE.MeshBasicMaterial;
-  private cuffMat: THREE.MeshPhysicalMaterial;
+  private cuffMat: THREE.MeshStandardMaterial;
   private depthPrepassMat: THREE.MeshBasicMaterial;
   private depthPrepassMeshes: THREE.Mesh[] = [];
   private shadedOrganicMeshes: THREE.Mesh[] = [];
@@ -794,19 +794,14 @@ export class TeachingHand3D {
     const style = getHandStyle(pose);
     this.baseEmissiveColor = new THREE.Color(style.baseEmissive);
 
-    // Vertex-colored satin clay skin: white base color * smooth two-tone palm/back vertex colors!
-    this.skinMat = new THREE.MeshPhysicalMaterial({
+    // Fast, smooth vertex-colored satin clay skin (MeshStandardMaterial avoids expensive dual-lobe clearcoat/sheen on mobile GPUs!)
+    this.skinMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
       vertexColors: true,
       emissive: this.baseEmissiveColor.clone(),
-      emissiveIntensity: 0.24,
-      roughness: 0.46,
-      metalness: 0.0,
-      clearcoat: 0.08,
-      clearcoatRoughness: 0.55,
-      sheen: 0.42,
-      sheenRoughness: 0.65,
-      sheenColor: new THREE.Color(style.sheen),
+      emissiveIntensity: 0.25,
+      roughness: 0.48,
+      metalness: 0.02,
       transparent: true,
       opacity: 0.84,
       depthWrite: false,
@@ -816,14 +811,12 @@ export class TeachingHand3D {
     this.fingersMat = this.skinMat.clone();
 
     // Bright porcelain-white glossy fingernails so back-of-hand (-Z) is unmistakable!
-    this.nailMat = new THREE.MeshPhysicalMaterial({
+    this.nailMat = new THREE.MeshStandardMaterial({
       color: style.nail,
       emissive: new THREE.Color(0x6b6058),
       emissiveIntensity: 0.34,
       roughness: 0.18,
-      metalness: 0.02,
-      clearcoat: 0.78,
-      clearcoatRoughness: 0.16,
+      metalness: 0.05,
       transparent: true,
       opacity: 0.96,
       depthWrite: false,
@@ -841,12 +834,10 @@ export class TeachingHand3D {
 
     const cuffTex = createCuffLabelTexture(style.cuffText, style.cuffHex, style.cuffLightHex);
     this.textures.push(cuffTex);
-    this.cuffMat = new THREE.MeshPhysicalMaterial({
+    this.cuffMat = new THREE.MeshStandardMaterial({
       map: cuffTex,
-      roughness: 0.38,
-      metalness: 0.05,
-      clearcoat: 0.22,
-      clearcoatRoughness: 0.4,
+      roughness: 0.36,
+      metalness: 0.08,
       transparent: true,
       opacity: 0.96,
       depthWrite: true,

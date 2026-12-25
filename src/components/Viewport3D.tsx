@@ -132,31 +132,47 @@ export const Viewport3D = React.forwardRef<Viewport3DHandle, Viewport3DProps>(
       camera.position.set(5.4, 5.0, 6.4);
       cameraRef.current = camera;
 
+      const isCoarsePointer =
+        typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
+
+      // Smart mobile pixel-budget DPR: keeps iPads crisp (1.5x) and phones locked at 60fps
+      // even if an Android/Xiaomi browser forces a ~980x2100 virtual desktop viewport!
+      const computeSafeDpr = (w: number, h: number) => {
+        const rawDpr = window.devicePixelRatio || 1;
+        if (!isCoarsePointer) return Math.min(rawDpr, 2);
+        const isTallPhone = h > w * 1.2 || Math.min(w, h) <= 600;
+        const maxPixels = isTallPhone ? 960_000 : 2_000_000;
+        const budgetDpr = Math.sqrt(maxPixels / Math.max(1, w * h));
+        return THREE.MathUtils.clamp(Math.min(rawDpr, 1.5, budgetDpr), 0.75, 1.5);
+      };
+
       const renderer = new THREE.WebGLRenderer({
-        antialias: true,
+        antialias: !isCoarsePointer, // Avoid wasted 4x MSAA on 2-triangle post-pass quad on mobile GPUs
         alpha: false,
-        preserveDrawingBuffer: true, // Required for GIF capture on iPad Safari
+        preserveDrawingBuffer: false, // Huge mobile TBDR GPU win; GIF capture renders synchronously before drawImage
         powerPreference: 'high-performance',
       });
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = computeSafeDpr(width, height);
       renderer.setPixelRatio(dpr);
       renderer.setSize(width, height);
+      renderer.domElement.style.touchAction = 'none';
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.06;
       container.appendChild(renderer.domElement);
       rendererRef.current = renderer;
 
       // Initialize real WebGL SDF Liquid Glass post-processing pass (safe across Android WebViews, Xiaomi, Safari, Chrome)
-      const isCoarsePointer =
-        typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
       const enableMsaa = renderer.capabilities.isWebGL2 && !isCoarsePointer;
       const glassPass = new LiquidGlassPass(width * dpr, height * dpr, enableMsaa);
       glassPass.resize(width * dpr, height * dpr, width, height);
       glassPassRef.current = glassPass;
 
+      // Cache container rect so pointermove/touchmove NEVER triggers synchronous DOM layout thrashing!
+      let cachedContainerRect = container.getBoundingClientRect();
+
       const onWindowPointerMove = (e: PointerEvent) => {
-        const cRect = container.getBoundingClientRect();
-        glassPass.setPointer(e.clientX - cRect.left, e.clientY - cRect.top);
+        if (isCoarsePointer) return; // Skip specular pointer tracking while finger-orbiting on mobile
+        glassPass.setPointer(e.clientX - cachedContainerRect.left, e.clientY - cachedContainerRect.top);
       };
       window.addEventListener('pointermove', onWindowPointerMove, { passive: true });
 
@@ -186,10 +202,10 @@ export const Viewport3D = React.forwardRef<Viewport3DHandle, Viewport3DProps>(
 
       const controls = new OrbitControls(camera, renderer.domElement);
       controls.enableDamping = true;
-      controls.dampingFactor = 0.075;
+      controls.dampingFactor = isCoarsePointer ? 0.11 : 0.075;
       controls.minDistance = 2.6;
       controls.maxDistance = 19;
-      controls.rotateSpeed = 0.82;
+      controls.rotateSpeed = isCoarsePointer ? 0.92 : 0.82;
       controls.panSpeed = 0.82;
       controlsRef.current = controls;
 
@@ -290,22 +306,50 @@ export const Viewport3D = React.forwardRef<Viewport3DHandle, Viewport3DProps>(
       renderer.domElement.addEventListener('pointerup', onPointerUp);
       renderer.domElement.addEventListener('pointercancel', onPointerUp);
 
+      // Event-driven Liquid Glass rect cache: ZERO getBoundingClientRect() / querySelectorAll during 3D orbiting!
+      let glassRectsDirtyUntil = performance.now() + 450;
+      const markGlassRectsDirty = (durationMs = 340) => {
+        const target = performance.now() + durationMs;
+        if (target > glassRectsDirtyUntil) glassRectsDirtyUntil = target;
+      };
+
       const ro = new ResizeObserver(() => {
         if (!container || !rendererRef.current || !cameraRef.current) return;
         const w = Math.max(container.clientWidth, 100);
         const h = Math.max(container.clientHeight, 100);
-        const curDpr = rendererRef.current.getPixelRatio();
+        const curDpr = computeSafeDpr(w, h);
         const aspect = w / h;
         cameraRef.current.aspect = aspect;
         cameraRef.current.fov = computeResponsiveFov(aspect);
         cameraRef.current.updateProjectionMatrix();
+        rendererRef.current.setPixelRatio(curDpr);
         rendererRef.current.setSize(w, h);
         glassPassRef.current?.resize(w * curDpr, h * curDpr, w, h);
+        cachedContainerRect = container.getBoundingClientRect();
+        markGlassRectsDirty(360);
       });
       ro.observe(container);
 
+      const mo = new MutationObserver(() => {
+        markGlassRectsDirty(340);
+      });
+      const appRoot = container.closest('.spatial-app') || document.body;
+      mo.observe(appRoot, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: ['class', 'style', 'data-mobile', 'data-theme'],
+      });
+
+      const onWindowResize = () => {
+        cachedContainerRect = container.getBoundingClientRect();
+        markGlassRectsDirty(360);
+      };
+      window.addEventListener('resize', onWindowResize, { passive: true });
+
       const collectGlassRects = (): GlassRectInput[] => {
-        const cRect = container.getBoundingClientRect();
+        cachedContainerRect = container.getBoundingClientRect();
         const uiZoom =
           parseFloat(document.documentElement.style.getPropertyValue('--ui-zoom')) || 1;
         const nodes = document.querySelectorAll<HTMLElement>('[data-liquid-glass]');
@@ -317,8 +361,8 @@ export const Viewport3D = React.forwardRef<Viewport3DHandle, Viewport3DProps>(
           const radiusAttr = Number(el.dataset.glassRadius || '22') * uiZoom;
           const order = kindAttr === 'popover' ? 2 : kindAttr === 'pill' ? 1 : 0;
           items.push({
-            cx: r.left - cRect.left + r.width * 0.5,
-            cy: r.top - cRect.top + r.height * 0.5,
+            cx: r.left - cachedContainerRect.left + r.width * 0.5,
+            cy: r.top - cachedContainerRect.top + r.height * 0.5,
             hx: r.width * 0.5,
             hy: r.height * 0.5,
             radius: radiusAttr,
@@ -332,6 +376,7 @@ export const Viewport3D = React.forwardRef<Viewport3DHandle, Viewport3DProps>(
 
       let rafId = 0;
       let prevMs = performance.now();
+      let lastGlassMeasureMs = -100;
       const tick = (nowMs: number) => {
         rafId = requestAnimationFrame(tick);
         const dt = Math.min((nowMs - prevMs) / 1000, 0.05);
@@ -376,7 +421,11 @@ export const Viewport3D = React.forwardRef<Viewport3DHandle, Viewport3DProps>(
 
         controls.update();
         if (glassPassRef.current) {
-          glassPassRef.current.updateRects(collectGlassRects());
+          // Only query DOM rects during UI transitions/resizes (throttled to ~30Hz), ZERO DOM queries while orbiting!
+          if (nowMs <= glassRectsDirtyUntil && nowMs - lastGlassMeasureMs >= 32) {
+            lastGlassMeasureMs = nowMs;
+            glassPassRef.current.updateRects(collectGlassRects());
+          }
           glassPassRef.current.render(renderer, scene, camera);
         } else {
           renderer.render(scene, camera);
@@ -387,6 +436,8 @@ export const Viewport3D = React.forwardRef<Viewport3DHandle, Viewport3DProps>(
       return () => {
         cancelAnimationFrame(rafId);
         ro.disconnect();
+        mo.disconnect();
+        window.removeEventListener('resize', onWindowResize);
         window.removeEventListener('pointermove', onWindowPointerMove);
         controls.removeEventListener('start', onControlStart);
         renderer.domElement.removeEventListener('pointerdown', onPointerDown);
