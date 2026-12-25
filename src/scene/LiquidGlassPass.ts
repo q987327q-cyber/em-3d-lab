@@ -201,13 +201,13 @@ export class LiquidGlassPass {
   private rectUniforms: THREE.Vector4[];
   private metaUniforms: THREE.Vector4[];
 
-  constructor(widthPx: number, heightPx: number, enableMsaa = true) {
+  constructor(widthPx: number, heightPx: number, msaaSamples = 4) {
     this.rt = new THREE.WebGLRenderTarget(Math.max(1, widthPx), Math.max(1, heightPx), {
       minFilter: THREE.LinearFilter,
       magFilter: THREE.LinearFilter,
       format: THREE.RGBAFormat,
       type: THREE.UnsignedByteType,
-      samples: enableMsaa ? 2 : 0, // Safe MSAA on WebGL2 desktop; 0 on WebGL1/mobile WebViews for full compatibility
+      samples: Math.max(0, msaaSamples), // True WebGL2 hardware 4x MSAA (runs in on-chip tile SRAM on mobile TBDR GPUs!)
     });
 
     this.rectUniforms = Array.from({ length: MAX_GLASS_RECTS }, () => new THREE.Vector4());

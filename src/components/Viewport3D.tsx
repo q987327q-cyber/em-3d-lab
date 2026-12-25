@@ -108,6 +108,7 @@ export const Viewport3D = React.forwardRef<Viewport3DHandle, Viewport3DProps>(
     const sheetOpenRef = useRef(sheetOpen);
     sheetOpenRef.current = sheetOpen;
     const viewOffsetRef = useRef({ x: 0, y: 0, forceSync: true });
+    const sceneDirtyRef = useRef(true);
     const rebuildRafRef = useRef<number | null>(null);
     const prevRebuildSigRef = useRef<string>('');
     const selectedSandboxIdRef = useRef(selectedSandboxId);
@@ -143,19 +144,18 @@ export const Viewport3D = React.forwardRef<Viewport3DHandle, Viewport3DProps>(
       const isCoarsePointer =
         typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
 
-      // Smart mobile pixel-budget DPR: keeps iPads crisp (1.5x) and phones locked at 60fps
-      // even if an Android/Xiaomi browser forces a ~980x2100 virtual desktop viewport!
+      // Full sharp retina DPR (up to 2.0 on all phones/iPads/desktops), only capping nonsensical 4K oversampling
+      // if a browser reports a fake ~980x2100 virtual desktop viewport exceeding the physical screen (>2.6M px).
       const computeSafeDpr = (w: number, h: number) => {
         const rawDpr = window.devicePixelRatio || 1;
         if (!isCoarsePointer) return Math.min(rawDpr, 2);
-        const isTallPhone = h > w * 1.2 || Math.min(w, h) <= 600;
-        const maxPixels = isTallPhone ? 960_000 : 2_000_000;
+        const maxPixels = 2_600_000;
         const budgetDpr = Math.sqrt(maxPixels / Math.max(1, w * h));
-        return THREE.MathUtils.clamp(Math.min(rawDpr, 1.5, budgetDpr), 0.75, 1.5);
+        return THREE.MathUtils.clamp(Math.min(rawDpr, 2, budgetDpr), 1.15, 2);
       };
 
       const renderer = new THREE.WebGLRenderer({
-        antialias: !isCoarsePointer, // Avoid wasted 4x MSAA on 2-triangle post-pass quad on mobile GPUs
+        antialias: !isCoarsePointer, // Pass 2 is a 1:1 quad; real 3D AA is done via 4x WebGL2 MSAA on Pass 1 below!
         alpha: false,
         preserveDrawingBuffer: false, // Huge mobile TBDR GPU win; GIF capture renders synchronously before drawImage
         powerPreference: 'high-performance',
@@ -169,9 +169,12 @@ export const Viewport3D = React.forwardRef<Viewport3DHandle, Viewport3DProps>(
       container.appendChild(renderer.domElement);
       rendererRef.current = renderer;
 
-      // Initialize real WebGL SDF Liquid Glass post-processing pass (safe across Android WebViews, Xiaomi, Safari, Chrome)
-      const enableMsaa = renderer.capabilities.isWebGL2 && !isCoarsePointer;
-      const glassPass = new LiquidGlassPass(width * dpr, height * dpr, enableMsaa);
+      // Enable true 4x Hardware MSAA on WebGL2 (runs in fast on-chip tile memory on iPhone/iPad/Xiaomi GPUs!)
+      // for razor-sharp, jaggy-free 3D lines, arrows, and hand edges with minimal bandwidth cost!
+      const msaaSamples = renderer.capabilities.isWebGL2
+        ? Math.min(4, renderer.capabilities.maxSamples || 4)
+        : 0;
+      const glassPass = new LiquidGlassPass(width * dpr, height * dpr, msaaSamples);
       glassPass.resize(width * dpr, height * dpr, width, height);
       glassPassRef.current = glassPass;
 
@@ -181,6 +184,7 @@ export const Viewport3D = React.forwardRef<Viewport3DHandle, Viewport3DProps>(
       const onWindowPointerMove = (e: PointerEvent) => {
         if (isCoarsePointer) return; // Skip specular pointer tracking while finger-orbiting on mobile
         glassPass.setPointer(e.clientX - cachedContainerRect.left, e.clientY - cachedContainerRect.top);
+        sceneDirtyRef.current = true;
       };
       window.addEventListener('pointermove', onWindowPointerMove, { passive: true });
 
@@ -331,6 +335,7 @@ export const Viewport3D = React.forwardRef<Viewport3DHandle, Viewport3DProps>(
         cameraRef.current.fov = computeResponsiveFov(aspect);
         cameraRef.current.updateProjectionMatrix();
         viewOffsetRef.current.forceSync = true;
+        sceneDirtyRef.current = true;
         rendererRef.current.setPixelRatio(curDpr);
         rendererRef.current.setSize(w, h);
         glassPassRef.current?.resize(w * curDpr, h * curDpr, w, h);
@@ -391,6 +396,10 @@ export const Viewport3D = React.forwardRef<Viewport3DHandle, Viewport3DProps>(
       let rafId = 0;
       let prevMs = performance.now();
       let lastGlassMeasureMs = -100;
+      let lastRenderMs = -100;
+      const prevCamPos = new THREE.Vector3().copy(camera.position);
+      const prevCamTarget = new THREE.Vector3().copy(controls.target);
+
       const tick = (nowMs: number) => {
         rafId = requestAnimationFrame(tick);
         const dt = Math.min((nowMs - prevMs) / 1000, 0.05);
@@ -401,8 +410,10 @@ export const Viewport3D = React.forwardRef<Viewport3DHandle, Viewport3DProps>(
         }
 
         // Smooth camera fly-to
+        let needsActiveFrame = sceneDirtyRef.current;
         const ca = camAnimRef.current;
         if (ca.active) {
+          needsActiveFrame = true;
           ca.progress = Math.min(1, ca.progress + dt * 2.4);
           const ease = 1 - Math.pow(1 - ca.progress, 3);
           camera.position.lerpVectors(ca.startPos, ca.endPos, ease);
@@ -417,11 +428,68 @@ export const Viewport3D = React.forwardRef<Viewport3DHandle, Viewport3DProps>(
         const rollDiff = targetRoll - liveWristRollRef.current;
         if (Math.abs(rollDiff) > 0.15) {
           liveWristRollRef.current += rollDiff * Math.min(1, dt * 8.5);
+          needsActiveFrame = true;
         } else {
           liveWristRollRef.current = targetRoll;
         }
 
+        controls.update();
+
+        // Detect live orbiting / damping inertia
+        if (
+          prevCamPos.distanceToSquared(camera.position) > 1e-8 ||
+          prevCamTarget.distanceToSquared(controls.target) > 1e-8
+        ) {
+          prevCamPos.copy(camera.position);
+          prevCamTarget.copy(controls.target);
+          needsActiveFrame = true;
+        }
+
+        // Smooth optical camera viewport offset so open bottom/side sheets NEVER occlude the 3D hand!
+        const cssW = Math.max(container.clientWidth, 100);
+        const cssH = Math.max(container.clientHeight, 100);
+        const isMobileStage = cssW <= 768 || (isCoarsePointer && cssH > cssW * 1.2);
+        let targetOffX = 0;
+        let targetOffY = 0;
+        if (sheetOpenRef.current) {
+          if (isMobileStage) {
+            targetOffY = cssH * 0.215;
+          } else {
+            targetOffX = Math.min(156, cssW * 0.145);
+          }
+        }
+        const vo = viewOffsetRef.current;
+        const offEase = Math.min(1, dt * 10.5);
+        const nextX = vo.x + (targetOffX - vo.x) * offEase;
+        const nextY = vo.y + (targetOffY - vo.y) * offEase;
+        const moved = Math.abs(nextX - vo.x) > 0.08 || Math.abs(nextY - vo.y) > 0.08;
+        if (moved || vo.forceSync) {
+          needsActiveFrame = true;
+          vo.x = Math.abs(targetOffX - nextX) < 0.25 ? targetOffX : nextX;
+          vo.y = Math.abs(targetOffY - nextY) < 0.25 ? targetOffY : nextY;
+          vo.forceSync = false;
+          if (Math.abs(vo.x) > 0.35 || Math.abs(vo.y) > 0.35) {
+            camera.setViewOffset(cssW, cssH, vo.x, vo.y, cssW, cssH);
+          } else if (camera.view && camera.view.enabled) {
+            camera.clearViewOffset();
+          }
+        }
+
         const built = builtRef.current;
+        const hasDynamicMotion = isPlayingRef.current && Boolean(built?.updateDynamic);
+        const glassAnimating = nowMs <= glassRectsDirtyUntil;
+        if (hasDynamicMotion || glassAnimating) {
+          needsActiveFrame = true;
+        }
+
+        // Thermal-guard smart throttling: full 60/120fps whenever orbiting, animating, or sliding;
+        // gently pace static idle breathing pulse at ~15fps so mobile GPUs stay cool & never thermal-throttle!
+        if (!needsActiveFrame && nowMs - lastRenderMs < 66) {
+          return;
+        }
+        lastRenderMs = nowMs;
+        sceneDirtyRef.current = false;
+
         if (built) {
           built.hands.forEach((h) => h.setWristRoll(liveWristRollRef.current));
           if (built.updateDynamic) {
@@ -433,42 +501,9 @@ export const Viewport3D = React.forwardRef<Viewport3DHandle, Viewport3DProps>(
           }
         }
 
-        controls.update();
-
-        // Smooth optical camera viewport offset so open bottom/side sheets NEVER occlude the 3D hand!
-        const cssW = Math.max(container.clientWidth, 100);
-        const cssH = Math.max(container.clientHeight, 100);
-        const isMobileStage = cssW <= 768 || (isCoarsePointer && cssH > cssW * 1.2);
-        let targetOffX = 0;
-        let targetOffY = 0;
-        if (sheetOpenRef.current) {
-          if (isMobileStage) {
-            // Lift 3D model cleanly into the unobstructed upper half above the bottom sheet
-            targetOffY = cssH * 0.215;
-          } else {
-            // Shift 3D model smoothly left into the unobstructed canvas center left of the inspector
-            targetOffX = Math.min(156, cssW * 0.145);
-          }
-        }
-        const vo = viewOffsetRef.current;
-        const offEase = Math.min(1, dt * 10.5);
-        const nextX = vo.x + (targetOffX - vo.x) * offEase;
-        const nextY = vo.y + (targetOffY - vo.y) * offEase;
-        const moved = Math.abs(nextX - vo.x) > 0.08 || Math.abs(nextY - vo.y) > 0.08;
-        if (moved || vo.forceSync) {
-          vo.x = Math.abs(targetOffX - nextX) < 0.25 ? targetOffX : nextX;
-          vo.y = Math.abs(targetOffY - nextY) < 0.25 ? targetOffY : nextY;
-          vo.forceSync = false;
-          if (Math.abs(vo.x) > 0.35 || Math.abs(vo.y) > 0.35) {
-            camera.setViewOffset(cssW, cssH, vo.x, vo.y, cssW, cssH);
-          } else if (camera.view && camera.view.enabled) {
-            camera.clearViewOffset();
-          }
-        }
-
         if (glassPassRef.current) {
           // Only query DOM rects during UI transitions/resizes (throttled to ~30Hz), ZERO DOM queries while orbiting!
-          if (nowMs <= glassRectsDirtyUntil && nowMs - lastGlassMeasureMs >= 32) {
+          if (glassAnimating && nowMs - lastGlassMeasureMs >= 32) {
             lastGlassMeasureMs = nowMs;
             glassPassRef.current.updateRects(collectGlassRects());
           }
@@ -527,6 +562,7 @@ export const Viewport3D = React.forwardRef<Viewport3DHandle, Viewport3DProps>(
       backdropTexRef.current = tex;
       scene.background = tex;
       glassPassRef.current?.setTheme(theme);
+      sceneDirtyRef.current = true;
 
       if (gridRef.current) {
         scene.remove(gridRef.current);
@@ -595,6 +631,7 @@ export const Viewport3D = React.forwardRef<Viewport3DHandle, Viewport3DProps>(
         contentGroupRef.current = built.group;
         built.hands.forEach((h) => h.setWristRoll(liveWristRollRef.current));
         activeScene.add(built.group);
+        sceneDirtyRef.current = true;
         onReadoutChange?.(built.readout);
 
         if (built.updateDynamic) {

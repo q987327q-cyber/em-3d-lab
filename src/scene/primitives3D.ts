@@ -77,6 +77,10 @@ export function createTextSprite(
 
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.generateMipmaps = true;
+    tex.anisotropy = 4;
     tex.userData.cached = true;
     tex.needsUpdate = true;
 
@@ -207,10 +211,12 @@ export function createPaperPlane(
 
   let tex = paperTexCache.get(cacheKey);
   if (!tex) {
+    // High-res 1024x1024 cached globally (drawn once per mode/theme) + mipmaps & anisotropy for zero-shimmer sharp lines!
     const canvas = document.createElement('canvas');
-    canvas.width = 768;
-    canvas.height = 768;
+    canvas.width = 1024;
+    canvas.height = 1024;
     const ctx = canvas.getContext('2d')!;
+    ctx.scale(1024 / 768, 1024 / 768);
 
     const isDark = theme === 'dark';
     ctx.fillStyle = isDark ? 'rgba(30, 41, 59, 0.36)' : 'rgba(255, 255, 255, 0.56)';
@@ -283,6 +289,10 @@ export function createPaperPlane(
 
     tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.generateMipmaps = true;
+    tex.anisotropy = 4;
     tex.userData.cached = true;
     paperTexCache.set(cacheKey, tex);
   }
