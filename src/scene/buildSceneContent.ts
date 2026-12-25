@@ -24,7 +24,7 @@ import {
   makePerpBasis,
   sphericalToVec3,
 } from '../physics/emEngine';
-import { TeachingHand3D } from './HandModel3D';
+import { acquireTeachingHand, TeachingHand3D } from './HandModel3D';
 import {
   COLORS,
   createCompass3D,
@@ -233,7 +233,7 @@ function buildAmpereOrLorentz(
 
     handQuat = buildLeftHandQuaternion(iEff, bDir);
     if (params.showHand && handQuat) {
-      const hand = new TeachingHand3D('left-flat');
+      const hand = acquireTeachingHand('left-flat');
       hand.setTranslucent(params.handTranslucent);
       hand.setTeachingStep(params.handStep, 0);
       hand.root.position.copy(origin);
@@ -486,7 +486,7 @@ function buildRightHandScene(params: SceneParams, theme: ThemeMode): BuiltSceneR
 
     handQuat = buildRightHandFlatQuaternion(vDir, bDir);
     if (params.showHand && handQuat) {
-      const hand = new TeachingHand3D('right-flat');
+      const hand = acquireTeachingHand('right-flat');
       hand.setTranslucent(params.handTranslucent);
       hand.setTeachingStep(params.handStep, 0);
       hand.root.position.copy(origin);
@@ -841,7 +841,7 @@ function buildAmpereRuleScene(params: SceneParams, theme: ThemeMode): BuiltScene
   }
 
   if (params.showHand) {
-    const hand = new TeachingHand3D(handPose);
+    const hand = acquireTeachingHand(handPose);
     hand.setTranslucent(params.handTranslucent);
     hand.setTeachingStep(params.handStep, 0);
     hand.root.position.copy(handPos);
@@ -1024,7 +1024,7 @@ function buildParallelWiresScene(params: SceneParams, theme: ThemeMode): BuiltSc
         const srcGroup = focus === 'rod1-to-rod2' ? rod1Group : rod2Group;
         const srcDir = focus === 'rod1-to-rod2' ? i1Dir : i2Dir;
         const qGrip = buildRightHandGripQuaternion(srcDir);
-        const rHand = new TeachingHand3D('right-grip-wire');
+        const rHand = acquireTeachingHand('right-grip-wire');
         rHand.setTranslucent(params.handTranslucent);
         rHand.setTeachingStep(params.handStep, 0);
         rHand.root.quaternion.copy(qGrip);
@@ -1040,7 +1040,7 @@ function buildParallelWiresScene(params: SceneParams, theme: ThemeMode): BuiltSc
         if (showOn2) {
           const qL2 = buildLeftHandQuaternion(i2Dir, b1At2);
           if (qL2) {
-            const h2 = new TeachingHand3D('left-flat');
+            const h2 = acquireTeachingHand('left-flat');
             h2.setTranslucent(params.handTranslucent);
             h2.setTeachingStep(params.handStep, 0);
             h2.root.quaternion.copy(qL2);
@@ -1054,7 +1054,7 @@ function buildParallelWiresScene(params: SceneParams, theme: ThemeMode): BuiltSc
         if (showOn1) {
           const qL1 = buildLeftHandQuaternion(i1Dir, b2At1);
           if (qL1) {
-            const h1 = new TeachingHand3D('left-flat');
+            const h1 = acquireTeachingHand('left-flat');
             h1.setTranslucent(params.handTranslucent);
             h1.setTeachingStep(params.handStep, 0);
             h1.root.quaternion.copy(qL1);
@@ -1194,7 +1194,7 @@ function buildParallelWiresScene(params: SceneParams, theme: ThemeMode): BuiltSc
   if (params.showHand) {
     if (params.handStep <= 2) {
       const qGrip = buildRightHandGripQuaternion(i1Dir);
-      const rHand = new TeachingHand3D('right-grip-wire');
+      const rHand = acquireTeachingHand('right-grip-wire');
       rHand.setTranslucent(params.handTranslucent);
       rHand.setTeachingStep(params.handStep, 0);
       rHand.root.quaternion.copy(qGrip);
@@ -1205,7 +1205,7 @@ function buildParallelWiresScene(params: SceneParams, theme: ThemeMode): BuiltSc
       primaryHandPos.copy(p1);
       handIsGrip = true;
     } else {
-      crossedLeftHand = new TeachingHand3D('left-flat');
+      crossedLeftHand = acquireTeachingHand('left-flat');
       crossedLeftHand.setTranslucent(params.handTranslucent);
       crossedLeftHand.setTeachingStep(params.handStep, 0);
       crossedLeftHand.root.scale.setScalar(0.84);
@@ -1431,7 +1431,7 @@ function buildRightThenLeftScene(params: SceneParams, theme: ThemeMode): BuiltSc
     const lQuat = buildLeftHandQuaternion(iInd, bSafe);
 
     if ((params.rtlPhase === 'right' || params.rtlPhase === 'both') && rQuat) {
-      const rHand = new TeachingHand3D('right-flat');
+      const rHand = acquireTeachingHand('right-flat');
       rHand.setTranslucent(params.handTranslucent);
       rHand.setTeachingStep(params.handStep, 0);
       const pos = params.rtlPhase === 'both' ? iInd.clone().multiplyScalar(0.95) : new THREE.Vector3();
@@ -1445,7 +1445,7 @@ function buildRightThenLeftScene(params: SceneParams, theme: ThemeMode): BuiltSc
     }
 
     if ((params.rtlPhase === 'left' || params.rtlPhase === 'both') && lQuat) {
-      const lHand = new TeachingHand3D('left-flat');
+      const lHand = acquireTeachingHand('left-flat');
       lHand.setTranslucent(params.handTranslucent);
       lHand.setTeachingStep(params.handStep, 0);
       const pos = params.rtlPhase === 'both' ? iInd.clone().multiplyScalar(-0.95) : new THREE.Vector3();
@@ -1664,7 +1664,7 @@ function buildInclinedRailScene(params: SceneParams, theme: ThemeMode): BuiltSce
     }
     handQuat = buildLeftHandQuaternion(rodAxis, bDir);
     if (params.showHand && handQuat) {
-      const hand = new TeachingHand3D('left-flat');
+      const hand = acquireTeachingHand('left-flat');
       hand.setTranslucent(params.handTranslucent);
       hand.setTeachingStep(params.handStep, 0);
       hand.root.position.copy(rodCenter);
@@ -1836,7 +1836,7 @@ function buildCircularMotionScene(params: SceneParams, theme: ThemeMode): BuiltS
 
   let handObj: TeachingHand3D | null = null;
   if (params.showHand) {
-    handObj = new TeachingHand3D('left-flat');
+    handObj = acquireTeachingHand('left-flat');
     handObj.setTranslucent(params.handTranslucent);
     handObj.setTeachingStep(params.handStep, 0);
     handObj.root.scale.setScalar(0.88);
@@ -2091,7 +2091,7 @@ function buildHallEffectScene(params: SceneParams, theme: ThemeMode): BuiltScene
   // Attach 3D Left Hand at central carrier
   const handQuat = buildLeftHandQuaternion(iEff, bDir);
   if (params.showHand && handQuat) {
-    const hand = new TeachingHand3D('left-flat');
+    const hand = acquireTeachingHand('left-flat');
     hand.setTranslucent(params.handTranslucent);
     hand.setTeachingStep(params.handStep, 0);
     hand.root.position.copy(center);
@@ -2738,7 +2738,7 @@ function buildSandboxScene(
       if (params.showHand && hasField) {
         handQuat = buildLeftHandQuaternion(effDir, bNet);
         if (handQuat) {
-          const hand = new TeachingHand3D('left-flat');
+          const hand = acquireTeachingHand('left-flat');
           hand.setTranslucent(params.handTranslucent);
           hand.setTeachingStep(params.handStep, 0);
           hand.root.position.copy(pos);
@@ -2771,7 +2771,7 @@ function buildSandboxScene(
       if (params.showHand) {
         const pose: HandPoseType =
           selectedObj.kind === 'wire' ? 'right-grip-wire' : 'right-grip-coil';
-        const hand = new TeachingHand3D(pose);
+        const hand = acquireTeachingHand(pose);
         hand.setTranslucent(params.handTranslucent);
         hand.setTeachingStep(params.handStep, 0);
         hand.root.position.copy(pos);

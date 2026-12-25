@@ -1585,16 +1585,16 @@ select {
     bottom: max(10px, env(safe-area-inset-bottom));
     width: auto;
     max-width: none;
-    height: 48vh;
-    height: 48dvh;
-    max-height: 450px;
+    height: 41vh;
+    height: 41dvh;
+    max-height: 365px;
     border-radius: 26px;
     animation: slideUpSheet 0.24s cubic-bezier(0.22, 1, 0.36, 1);
   }
   .gif-drawer {
-    height: 56vh;
-    height: 56dvh;
-    max-height: 510px;
+    height: 50vh;
+    height: 50dvh;
+    max-height: 450px;
   }
   .sheet-header {
     padding: 10px 15px;
@@ -1751,10 +1751,15 @@ select {
   bottom: max(10px, env(safe-area-inset-bottom));
   width: auto;
   max-width: none;
-  height: 48vh;
-  height: 48dvh;
-  max-height: 450px;
+  height: 41vh;
+  height: 41dvh;
+  max-height: 365px;
   border-radius: 26px;
+}
+[data-mobile='1'] .gif-drawer {
+  height: 50vh;
+  height: 50dvh;
+  max-height: 450px;
 }
 [data-mobile='1'] .dir-key {
   min-height: 42px;

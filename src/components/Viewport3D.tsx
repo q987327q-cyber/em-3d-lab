@@ -12,6 +12,7 @@ import {
   Vec3Tuple,
 } from '../types';
 import { buildSceneContent, BuiltSceneResult } from '../scene/buildSceneContent';
+import { releaseTeachingHand } from '../scene/HandModel3D';
 import { disposeObject3D } from '../scene/primitives3D';
 import {
   createStudioBackdropTexture,
@@ -39,6 +40,7 @@ interface Viewport3DProps {
   sandboxObjects: SandboxObject[];
   selectedSandboxId: string | null;
   annotationActive: boolean;
+  sheetOpen?: boolean;
   onSelectSandboxObject?: (id: string) => void;
   onMoveSandboxObject?: (id: string, pos: Vec3Tuple) => void;
   onReadoutChange?: (readout: PhysicsReadout) => void;
@@ -53,6 +55,7 @@ export const Viewport3D = React.forwardRef<Viewport3DHandle, Viewport3DProps>(
       sandboxObjects,
       selectedSandboxId,
       annotationActive,
+      sheetOpen = false,
       onSelectSandboxObject,
       onMoveSandboxObject,
       onReadoutChange,
@@ -102,6 +105,11 @@ export const Viewport3D = React.forwardRef<Viewport3DHandle, Viewport3DProps>(
     sceneIdRef.current = sceneId;
     const annotationRef = useRef(annotationActive);
     annotationRef.current = annotationActive;
+    const sheetOpenRef = useRef(sheetOpen);
+    sheetOpenRef.current = sheetOpen;
+    const viewOffsetRef = useRef({ x: 0, y: 0, forceSync: true });
+    const rebuildRafRef = useRef<number | null>(null);
+    const prevRebuildSigRef = useRef<string>('');
     const selectedSandboxIdRef = useRef(selectedSandboxId);
     selectedSandboxIdRef.current = selectedSandboxId;
     const sandboxObjectsRef = useRef(sandboxObjects);
@@ -322,6 +330,7 @@ export const Viewport3D = React.forwardRef<Viewport3DHandle, Viewport3DProps>(
         cameraRef.current.aspect = aspect;
         cameraRef.current.fov = computeResponsiveFov(aspect);
         cameraRef.current.updateProjectionMatrix();
+        viewOffsetRef.current.forceSync = true;
         rendererRef.current.setPixelRatio(curDpr);
         rendererRef.current.setSize(w, h);
         glassPassRef.current?.resize(w * curDpr, h * curDpr, w, h);
@@ -330,16 +339,21 @@ export const Viewport3D = React.forwardRef<Viewport3DHandle, Viewport3DProps>(
       });
       ro.observe(container);
 
-      const mo = new MutationObserver(() => {
-        markGlassRectsDirty(340);
+      const mo = new MutationObserver((mutations) => {
+        for (const m of mutations) {
+          const targetEl = m.target instanceof Element ? m.target : m.target.parentElement;
+          // Ignore internal slider value updates inside scrollable drawers so slider drags trigger ZERO layout thrashing!
+          if (targetEl?.closest('.sheet-scroll')) continue;
+          markGlassRectsDirty(320);
+          break;
+        }
       });
       const appRoot = container.closest('.spatial-app') || document.body;
       mo.observe(appRoot, {
         childList: true,
         subtree: true,
-        characterData: true,
         attributes: true,
-        attributeFilter: ['class', 'style', 'data-mobile', 'data-theme'],
+        attributeFilter: ['class', 'data-mobile', 'data-theme'],
       });
 
       const onWindowResize = () => {
@@ -420,6 +434,38 @@ export const Viewport3D = React.forwardRef<Viewport3DHandle, Viewport3DProps>(
         }
 
         controls.update();
+
+        // Smooth optical camera viewport offset so open bottom/side sheets NEVER occlude the 3D hand!
+        const cssW = Math.max(container.clientWidth, 100);
+        const cssH = Math.max(container.clientHeight, 100);
+        const isMobileStage = cssW <= 768 || (isCoarsePointer && cssH > cssW * 1.2);
+        let targetOffX = 0;
+        let targetOffY = 0;
+        if (sheetOpenRef.current) {
+          if (isMobileStage) {
+            // Lift 3D model cleanly into the unobstructed upper half above the bottom sheet
+            targetOffY = cssH * 0.215;
+          } else {
+            // Shift 3D model smoothly left into the unobstructed canvas center left of the inspector
+            targetOffX = Math.min(156, cssW * 0.145);
+          }
+        }
+        const vo = viewOffsetRef.current;
+        const offEase = Math.min(1, dt * 10.5);
+        const nextX = vo.x + (targetOffX - vo.x) * offEase;
+        const nextY = vo.y + (targetOffY - vo.y) * offEase;
+        const moved = Math.abs(nextX - vo.x) > 0.08 || Math.abs(nextY - vo.y) > 0.08;
+        if (moved || vo.forceSync) {
+          vo.x = Math.abs(targetOffX - nextX) < 0.25 ? targetOffX : nextX;
+          vo.y = Math.abs(targetOffY - nextY) < 0.25 ? targetOffY : nextY;
+          vo.forceSync = false;
+          if (Math.abs(vo.x) > 0.35 || Math.abs(vo.y) > 0.35) {
+            camera.setViewOffset(cssW, cssH, vo.x, vo.y, cssW, cssH);
+          } else if (camera.view && camera.view.enabled) {
+            camera.clearViewOffset();
+          }
+        }
+
         if (glassPassRef.current) {
           // Only query DOM rects during UI transitions/resizes (throttled to ~30Hz), ZERO DOM queries while orbiting!
           if (nowMs <= glassRectsDirtyUntil && nowMs - lastGlassMeasureMs >= 32) {
@@ -447,8 +493,16 @@ export const Viewport3D = React.forwardRef<Viewport3DHandle, Viewport3DProps>(
         controls.dispose();
         glassPassRef.current?.dispose();
         backdropTexRef.current?.dispose();
+        if (builtRef.current) {
+          builtRef.current.hands.forEach((h) => releaseTeachingHand(h));
+          builtRef.current = null;
+        }
         if (contentGroupRef.current) {
           disposeObject3D(contentGroupRef.current);
+        }
+        if (rebuildRafRef.current !== null) {
+          cancelAnimationFrame(rebuildRafRef.current);
+          rebuildRafRef.current = null;
         }
         renderer.dispose();
         if (renderer.domElement.parentNode === container) {
@@ -491,59 +545,92 @@ export const Viewport3D = React.forwardRef<Viewport3DHandle, Viewport3DProps>(
       }
     }, [theme]);
 
-    // Rebuild 3D content whenever sceneId, params, theme, or sandbox objects change
+    // Rebuild 3D content cleanly (rAF-coalesced + skips no-op playback/wristRoll ticks + reuses pooled 3D hands!)
     useEffect(() => {
       const scene = sceneRef.current;
       if (!scene) return;
 
-      if (contentGroupRef.current) {
-        scene.remove(contentGroupRef.current);
-        disposeObject3D(contentGroupRef.current);
-      }
-      if (builtRef.current) {
-        builtRef.current.hands.forEach((h) => h.dispose());
-      }
-
-      const built = buildSceneContent(
+      // Structural signature excludes `isPlaying` and intermediate `wristRoll < 85` changes (handled dynamically in tick!)
+      const { isPlaying: _ignorePlaying, wristRoll, ...structuralParams } = params;
+      const rebuildSig = JSON.stringify({
         sceneId,
-        params,
         theme,
-        sandboxObjects,
         selectedSandboxId,
-      );
-      builtRef.current = built;
-      contentGroupRef.current = built.group;
-      // Preserve live interpolated wrist roll across scene rebuilds so turning 0°->90° never snaps!
-      built.hands.forEach((h) => h.setWristRoll(liveWristRollRef.current));
-      scene.add(built.group);
-      onReadoutChange?.(built.readout);
+        sandboxObjects,
+        structuralParams,
+        wristRevealed: wristRoll >= 85 ? 1 : 0,
+      });
 
-      if (built.updateDynamic) {
-        built.updateDynamic(physicsTimeRef.current, params.handStep);
+      if (rebuildSig === prevRebuildSigRef.current && builtRef.current) {
+        return;
+      }
+      prevRebuildSigRef.current = rebuildSig;
+
+      if (rebuildRafRef.current !== null) {
+        cancelAnimationFrame(rebuildRafRef.current);
       }
 
-      if (lastSceneIdRef.current !== sceneId) {
-        lastSceneIdRef.current = sceneId;
-        liveWristRollRef.current = params.wristRoll;
-        const targetPose = built.cameras['3d'];
-        if (cameraRef.current && controlsRef.current) {
-          camAnimRef.current = {
-            active: true,
-            startPos: cameraRef.current.position.clone(),
-            endPos: new THREE.Vector3(
-              targetPose.position.x,
-              targetPose.position.y,
-              targetPose.position.z,
-            ),
-            startTarget: controlsRef.current.target.clone(),
-            endTarget: new THREE.Vector3(
-              targetPose.target.x,
-              targetPose.target.y,
-              targetPose.target.z,
-            ),
-            progress: 0,
-          };
+      const runRebuild = () => {
+        rebuildRafRef.current = null;
+        const activeScene = sceneRef.current;
+        if (!activeScene) return;
+
+        // Return existing 3D hands to pool BEFORE disposing the rest of the scene group!
+        if (builtRef.current) {
+          builtRef.current.hands.forEach((h) => releaseTeachingHand(h));
         }
+        if (contentGroupRef.current) {
+          activeScene.remove(contentGroupRef.current);
+          disposeObject3D(contentGroupRef.current);
+        }
+
+        const built = buildSceneContent(
+          sceneId,
+          params,
+          theme,
+          sandboxObjects,
+          selectedSandboxId,
+        );
+        builtRef.current = built;
+        contentGroupRef.current = built.group;
+        built.hands.forEach((h) => h.setWristRoll(liveWristRollRef.current));
+        activeScene.add(built.group);
+        onReadoutChange?.(built.readout);
+
+        if (built.updateDynamic) {
+          built.updateDynamic(physicsTimeRef.current, params.handStep);
+        }
+
+        if (lastSceneIdRef.current !== sceneId) {
+          lastSceneIdRef.current = sceneId;
+          liveWristRollRef.current = params.wristRoll;
+          const targetPose = built.cameras['3d'];
+          if (cameraRef.current && controlsRef.current) {
+            camAnimRef.current = {
+              active: true,
+              startPos: cameraRef.current.position.clone(),
+              endPos: new THREE.Vector3(
+                targetPose.position.x,
+                targetPose.position.y,
+                targetPose.position.z,
+              ),
+              startTarget: controlsRef.current.target.clone(),
+              endTarget: new THREE.Vector3(
+                targetPose.target.x,
+                targetPose.target.y,
+                targetPose.target.z,
+              ),
+              progress: 0,
+            };
+          }
+        }
+      };
+
+      // First scene load runs immediately; continuous angle slider moves coalesce smoothly to 1 rebuild per frame!
+      if (!builtRef.current || lastSceneIdRef.current !== sceneId) {
+        runRebuild();
+      } else {
+        rebuildRafRef.current = requestAnimationFrame(runRebuild);
       }
     }, [sceneId, params, theme, sandboxObjects, selectedSandboxId, onReadoutChange]);
 
@@ -614,6 +701,9 @@ export const Viewport3D = React.forwardRef<Viewport3DHandle, Viewport3DProps>(
         const built = builtRef.current;
         if (!renderer || !scene || !camera || !controls) return null;
 
+        const hadViewOffset = Boolean(camera.view && camera.view.enabled);
+        if (hadViewOffset) camera.clearViewOffset();
+
         camAnimRef.current.active = false;
         camera.position.set(pose.position.x, pose.position.y, pose.position.z);
         controls.target.set(pose.target.x, pose.target.y, pose.target.z);
@@ -632,6 +722,9 @@ export const Viewport3D = React.forwardRef<Viewport3DHandle, Viewport3DProps>(
         }
         renderer.setRenderTarget(null);
         renderer.render(scene, camera);
+        if (hadViewOffset) {
+          viewOffsetRef.current.forceSync = true;
+        }
         return renderer.domElement;
       },
     }));

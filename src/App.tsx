@@ -525,6 +525,7 @@ export const App: React.FC = () => {
           sandboxObjects={sandboxObjects}
           selectedSandboxId={selectedSandboxId}
           annotationActive={annotationActive}
+          sheetOpen={inspectorOpen || gifOpen}
           onSelectSandboxObject={(id) => setSelectedSandboxId(id)}
           onMoveSandboxObject={handleMoveSandboxObject}
           onReadoutChange={setReadout}

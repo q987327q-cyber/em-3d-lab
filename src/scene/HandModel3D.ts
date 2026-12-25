@@ -768,8 +768,8 @@ function getHandStyle(pose: HandPoseType): HandStyle {
  */
 export class TeachingHand3D {
   public readonly root: THREE.Group;
+  public readonly pose: HandPoseType;
   private innerPivot: THREE.Group;
-  private pose: HandPoseType;
   private baseEmissiveColor: THREE.Color;
   private skinMat: THREE.MeshStandardMaterial;
   private thumbMat: THREE.MeshStandardMaterial;
@@ -789,6 +789,7 @@ export class TeachingHand3D {
   constructor(pose: HandPoseType) {
     this.pose = pose;
     this.root = new THREE.Group();
+    this.root.userData.isPooledHand = true;
     this.innerPivot = new THREE.Group();
     this.root.add(this.innerPivot);
     const style = getHandStyle(pose);
@@ -1232,5 +1233,36 @@ export class TeachingHand3D {
     });
     geos.forEach((g) => g.dispose());
     mats.forEach((m) => m.dispose());
+  }
+}
+
+const handPool: Record<HandPoseType, TeachingHand3D[]> = {
+  'left-flat': [],
+  'right-flat': [],
+  'right-grip-wire': [],
+  'right-grip-coil': [],
+};
+
+/**
+ * Reuse cached sculpted 3D hands across angle/parameter updates so dragging Yaw/Pitch sliders
+ * NEVER reconstructs ExtrudeGeometry / LatheGeometry / CanvasTextures!
+ */
+export function acquireTeachingHand(pose: HandPoseType): TeachingHand3D {
+  const bucket = handPool[pose];
+  const hand = bucket.pop() ?? new TeachingHand3D(pose);
+  hand.root.position.set(0, 0, 0);
+  hand.root.quaternion.identity();
+  hand.root.scale.set(1, 1, 1);
+  hand.root.visible = true;
+  return hand;
+}
+
+export function releaseTeachingHand(hand: TeachingHand3D) {
+  hand.root.parent?.remove(hand.root);
+  const bucket = handPool[hand.pose];
+  if (bucket.length < 3) {
+    bucket.push(hand);
+  } else {
+    hand.dispose();
   }
 }
