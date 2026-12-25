@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <linearGradient id="hand" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fb923c"/>
+      <stop offset="100%" stop-color="#ea580c"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- B field arrows -->
+  <line x1="92" y1="150" x2="420" y2="150" stroke="#38bdf8" stroke-width="14" stroke-linecap="round" stroke-dasharray="18 14" opacity="0.65"/>
+  <line x1="92" y1="256" x2="420" y2="256" stroke="#38bdf8" stroke-width="14" stroke-linecap="round" stroke-dasharray="18 14" opacity="0.85"/>
+  <line x1="92" y1="362" x2="420" y2="362" stroke="#38bdf8" stroke-width="14" stroke-linecap="round" stroke-dasharray="18 14" opacity="0.65"/>
+  <!-- Stylized 3D axes / Force / Current -->
+  <path d="M256 384 V118" stroke="#ef4444" stroke-width="24" stroke-linecap="round"/>
+  <polygon points="256,82 224,136 288,136" fill="#ef4444"/>
+  <path d="M256 384 H410" stroke="#22c55e" stroke-width="24" stroke-linecap="round"/>
+  <polygon points="444,384 392,354 392,414" fill="#22c55e"/>
+  <circle cx="256" cy="256" r="68" fill="url(#hand)" opacity="0.92"/>
+  <text x="256" y="274" font-family="-apple-system, PingFang SC, sans-serif" font-size="60" font-weight="800" fill="#ffffff" text-anchor="middle">3D</text>
+</svg>
