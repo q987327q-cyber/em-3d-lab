@@ -68,6 +68,13 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+html {
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+  -moz-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 html,
 body,
 #root {
@@ -84,10 +91,18 @@ body,
   -webkit-user-select: none;
 }
 
-/* 100% Full-Bleed Immersive Spatial Canvas */
+button,
+input,
+select {
+  font-family: inherit;
+}
+
+/* 100% Full-Bleed Immersive Spatial Canvas (with vh fallback for older Android/Xiaomi WebViews) */
 .spatial-app {
   position: relative;
-  width: 100vw;
+  width: 100%;
+  height: 100%;
+  height: 100vh;
   height: 100dvh;
   overflow: hidden;
   background: var(--bg-canvas);
@@ -113,9 +128,10 @@ body,
   box-shadow: var(--glass-inner-glow), 0 0 0 0.5px var(--glass-outline);
 }
 
-/* Top Floating Layer (Edge-to-Edge Freeform Style) */
+/* Top Floating Layer (Edge-to-Edge Freeform Style with safe-area fallbacks) */
 .floating-top-left {
   position: absolute;
+  top: 14px;
   top: max(14px, env(safe-area-inset-top));
   left: 14px;
   z-index: 30;
@@ -131,6 +147,7 @@ body,
 
 .floating-top-right {
   position: absolute;
+  top: 14px;
   top: max(14px, env(safe-area-inset-top));
   right: 14px;
   z-index: 30;
@@ -839,11 +856,44 @@ body,
   justify-content: space-between;
   font-variant-numeric: tabular-nums;
 }
+/* Cross-browser large-thumb range slider (crisp on Xiaomi, Chrome, Safari, Firefox) */
 .ios-slider-row input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
   width: 100%;
-  accent-color: var(--sys-blue);
-  height: 18px;
+  height: 28px;
+  background: transparent;
   margin: 0;
+  cursor: pointer;
+}
+.ios-slider-row input[type='range']::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--glass-bg-hover);
+}
+.ios-slider-row input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--sys-blue);
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+  margin-top: -8px;
+}
+.ios-slider-row input[type='range']::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--glass-bg-hover);
+}
+.ios-slider-row input[type='range']::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--sys-blue);
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
 }
 
 /* Sandbox Inspector Controls */
@@ -1313,23 +1363,52 @@ body,
   }
 }
 
-/* Native iOS Mobile Portrait Layout (<= 700px: iPhone SE / 15 / 16 Pro Max) */
-@media (max-width: 700px) {
+/* Touch-friendly generous sizing on any touch tablet/phone browser */
+@media (pointer: coarse) {
+  .dir-key,
+  .ios-seg-btn,
+  .add-pill-btn {
+    min-height: 38px;
+    font-size: 13px;
+  }
+  .oblique-pill {
+    min-height: 32px;
+    padding: 5px 11px;
+    font-size: 12.5px;
+  }
+  .icon-btn-sm {
+    width: 34px;
+    height: 34px;
+  }
+  .icon-btn-xs {
+    width: 30px;
+    height: 30px;
+  }
+  .obj-item {
+    min-height: 40px;
+    font-size: 13px;
+  }
+}
+
+/* Native Mobile Portrait Layout (<= 768px: Xiaomi / Android / iPhone, ergonomic 40px+ touch targets) */
+@media (max-width: 768px) {
   .floating-top-left {
+    top: 10px;
     top: max(10px, env(safe-area-inset-top));
     left: 10px;
     right: 10px;
     gap: 8px;
   }
   .floating-top-right {
+    top: 10px;
     top: max(10px, env(safe-area-inset-top));
     right: 10px;
   }
 
-  /* Compact scene capsule on mobile so it NEVER collides with top-right utility capsule */
+  /* Generous, legible scene capsule that never collides with top-right utility capsule */
   .scene-pill-wrap {
-    padding: 3px 4px;
-    max-width: calc(100vw - 208px);
+    padding: 4px 5px;
+    max-width: calc(100vw - 232px);
   }
   .pill-nav-arrow,
   .scene-title-desktop,
@@ -1338,84 +1417,104 @@ body,
   }
   .scene-title-mobile {
     display: inline;
-    font-size: 13.5px;
+    font-size: 15px;
     font-weight: 700;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   .scene-trigger-btn {
-    padding: 5px 8px;
-    gap: 6px;
+    min-height: 36px;
+    padding: 4px 9px;
+    gap: 7px;
   }
 
-  /* Compact top-right utility capsule */
+  /* Comfortable 38px touch buttons in top-right utility capsule (easy to tap on Xiaomi/Android!) */
   .utility-capsule {
-    padding: 3px;
-    gap: 1px;
+    padding: 4px;
+    gap: 2px;
   }
   .glass-icon-btn {
-    width: 31px;
-    height: 31px;
+    width: 38px;
+    height: 38px;
+  }
+  .glass-icon-btn svg {
+    width: 18px;
+    height: 18px;
   }
   .capsule-divider {
-    margin: 0 1px;
+    margin: 0 2px;
+    height: 20px;
   }
 
   /* Full-width centered Scene Picker Popover on mobile */
   .scene-popover {
     position: fixed;
-    top: calc(max(10px, env(safe-area-inset-top)) + 48px);
+    top: 62px;
+    top: calc(max(10px, env(safe-area-inset-top)) + 52px);
     left: 10px;
     right: 10px;
     width: auto;
     max-width: none;
-    max-height: 66dvh;
-    padding: 12px;
+    max-height: 68vh;
+    max-height: 68dvh;
+    padding: 13px;
   }
   .popover-grid {
     grid-template-columns: 1fr 1fr;
-    gap: 6px;
+    gap: 8px;
   }
   .popover-item {
-    padding: 8px 9px;
+    min-height: 58px;
+    padding: 10px 11px;
+  }
+  .popover-item-title {
+    font-size: 14px;
   }
   .popover-item-desc {
+    font-size: 12px;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
 
-  /* Sleek compact HUD card on mobile */
+  /* Clear, easy-to-tap HUD pill on mobile */
   .hud-card.collapsed {
     max-width: calc(100vw - 20px);
-    padding: 5px 11px;
+    min-height: 34px;
+    padding: 7px 13px;
   }
   .hud-formula-inline {
-    font-size: 11.5px;
+    font-size: 13px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    max-width: calc(100vw - 64px);
+    max-width: calc(100vw - 68px);
   }
   .hud-card:not(.collapsed) {
     width: calc(100vw - 20px);
     max-width: none;
-    max-height: 34dvh;
+    max-height: 36vh;
+    max-height: 36dvh;
     overflow-y: auto;
+    font-size: 13px;
+  }
+  .hud-body {
+    font-size: 13px;
   }
 
-  /* Two-row centered non-overflowing bottom dock on mobile */
+  /* Two-row centered non-overflowing bottom dock with big 38-40px ergonomic buttons */
   .bottom-dock-wrap {
-    bottom: max(10px, env(safe-area-inset-bottom));
-    left: 10px;
-    right: 10px;
+    bottom: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    left: 8px;
+    right: 8px;
     transform: none;
     max-width: none;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 6px;
+    gap: 7px;
     overflow: visible;
     padding: 0;
   }
@@ -1423,13 +1522,19 @@ body,
     display: none;
   }
   .dock-capsule {
-    padding: 3px;
-    gap: 1px;
+    padding: 4px;
+    gap: 2px;
   }
   .dock-seg-btn {
-    height: 32px;
-    padding: 0 9px;
-    font-size: 12px;
+    min-height: 38px;
+    height: 38px;
+    padding: 0 11px;
+    font-size: 13.5px;
+    gap: 5px;
+  }
+  .dock-seg-btn svg {
+    width: 16px;
+    height: 16px;
   }
   .dock-txt-full {
     display: none;
@@ -1438,23 +1543,28 @@ body,
     display: inline;
   }
   .stepper-label-btn {
-    height: 32px;
-    padding: 0 9px;
-    font-size: 11.5px;
+    min-height: 38px;
+    height: 38px;
+    padding: 0 11px;
+    font-size: 13px;
   }
   .stepper-arrow-btn {
-    width: 28px;
-    height: 28px;
+    width: 34px;
+    height: 34px;
+  }
+  .stepper-arrow-btn svg {
+    width: 18px;
+    height: 18px;
   }
 
-  /* Native iOS Liquid Glass Bottom Sheet for Inspector & GIF Studio */
+  /* Native Liquid Glass Bottom Sheet for Inspector & GIF Studio (with vh fallback!) */
   .sheet-grabber {
     display: block;
-    width: 38px;
-    height: 4px;
+    width: 42px;
+    height: 5px;
     border-radius: 999px;
     background: var(--glass-divider);
-    margin: 7px auto 0;
+    margin: 8px auto 0;
     flex-shrink: 0;
   }
   .floating-inspector,
@@ -1462,35 +1572,78 @@ body,
     top: auto;
     left: 10px;
     right: 10px;
+    bottom: 10px;
     bottom: max(10px, env(safe-area-inset-bottom));
     width: auto;
     max-width: none;
-    height: 46dvh;
-    max-height: 420px;
+    height: 48vh;
+    height: 48dvh;
+    max-height: 450px;
     border-radius: 26px;
     animation: slideUpSheet 0.24s cubic-bezier(0.22, 1, 0.36, 1);
   }
   .gif-drawer {
-    height: 54dvh;
-    max-height: 480px;
+    height: 56vh;
+    height: 56dvh;
+    max-height: 510px;
   }
   .sheet-header {
-    padding: 8px 14px 9px;
+    padding: 10px 15px;
+  }
+  .sheet-title {
+    font-size: 15px;
   }
   .sheet-scroll {
-    padding: 10px 12px 14px;
-    gap: 12px;
+    padding: 12px 14px 18px;
+    gap: 14px;
+  }
+  .insp-label {
+    font-size: 13px;
+  }
+  .dir-key {
+    min-height: 42px;
+    font-size: 14px;
+  }
+  .ios-seg-btn {
+    min-height: 40px;
+    font-size: 13px;
+    padding: 8px 6px;
+  }
+  .ios-seg-row.cols-4 .ios-seg-btn {
+    font-size: 12px;
+    padding: 8px 2px;
+  }
+  .ios-slider-row {
+    font-size: 13px;
+  }
+  .add-pill-btn {
+    min-height: 42px;
+    font-size: 13.5px;
+  }
+  .btn-primary-full {
+    min-height: 44px;
+    font-size: 14.5px;
   }
 
   /* Compact annotation bar on mobile */
   .annotation-bar {
-    top: calc(max(10px, env(safe-area-inset-top)) + 46px);
-    padding: 5px 10px;
-    gap: 6px;
-    border-radius: 18px;
+    top: 62px;
+    top: calc(max(10px, env(safe-area-inset-top)) + 52px);
+    padding: 7px 12px;
+    gap: 8px;
+    border-radius: 20px;
   }
   .annotation-tag {
     display: none;
+  }
+  .color-dot {
+    width: 26px;
+    height: 26px;
+  }
+  .pill-mini {
+    min-height: 32px;
+    padding: 4px 11px;
+    font-size: 13px;
   }
 }
 

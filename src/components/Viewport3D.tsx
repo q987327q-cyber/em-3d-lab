@@ -146,8 +146,11 @@ export const Viewport3D = React.forwardRef<Viewport3DHandle, Viewport3DProps>(
       container.appendChild(renderer.domElement);
       rendererRef.current = renderer;
 
-      // Initialize real WebGL SDF Liquid Glass post-processing pass!
-      const glassPass = new LiquidGlassPass(width * dpr, height * dpr);
+      // Initialize real WebGL SDF Liquid Glass post-processing pass (safe across Android WebViews, Xiaomi, Safari, Chrome)
+      const isCoarsePointer =
+        typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
+      const enableMsaa = renderer.capabilities.isWebGL2 && !isCoarsePointer;
+      const glassPass = new LiquidGlassPass(width * dpr, height * dpr, enableMsaa);
       glassPass.resize(width * dpr, height * dpr, width, height);
       glassPassRef.current = glassPass;
 
