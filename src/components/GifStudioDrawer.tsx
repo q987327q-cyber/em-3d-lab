@@ -116,6 +116,7 @@ export const GifStudioDrawer: React.FC<GifStudioDrawerProps> = ({
 
   return (
     <div className="gif-drawer" data-liquid-glass="sheet" data-glass-radius="24">
+      <div className="sheet-grabber" aria-hidden="true" />
       <div className="gif-drawer-head">
         <div className="gif-head-title">
           <Film size={18} />

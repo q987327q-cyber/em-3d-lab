@@ -67,7 +67,9 @@ export const App: React.FC = () => {
     typeof window !== 'undefined' ? window.innerWidth >= 1024 : true,
   );
   const [sceneMenuOpen, setSceneMenuOpen] = useState(false);
-  const [readoutExpanded, setReadoutExpanded] = useState(true);
+  const [readoutExpanded, setReadoutExpanded] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 768 : true,
+  );
   const [annotationActive, setAnnotationActive] = useState(false);
   const [activeCamPreset, setActiveCamPreset] = useState<CameraPreset>('3d');
   const [readout, setReadout] = useState<PhysicsReadout | null>(null);
@@ -526,7 +528,8 @@ export const App: React.FC = () => {
             aria-expanded={sceneMenuOpen}
           >
             <span className={`rule-dot ${activeMeta.badgeType}`} />
-            <span>{activeMeta.title}</span>
+            <span className="scene-title-desktop">{activeMeta.title}</span>
+            <span className="scene-title-mobile">{activeMeta.shortName}</span>
             <span className="scene-trigger-badge">{activeMeta.badge}</span>
             <ChevronDown size={14} style={{ opacity: 0.65 }} />
           </button>
@@ -729,7 +732,11 @@ export const App: React.FC = () => {
       </div>
 
       {/* Bottom-Center Floating Classroom Dock: Camera Pill + Keynote Stepper Pill */}
-      <div className="bottom-dock-wrap" role="toolbar" aria-label="视角与课堂步进控制">
+      <div
+        className={`bottom-dock-wrap ${inspectorOpen || gifOpen ? 'sheet-open-mobile-hide' : ''}`}
+        role="toolbar"
+        aria-label="视角与课堂步进控制"
+      >
         <div
           className="dock-capsule glass-surface"
           data-liquid-glass="pill"
@@ -740,21 +747,23 @@ export const App: React.FC = () => {
             className={`dock-seg-btn ${activeCamPreset === '2d' ? 'active' : ''}`}
             onClick={() => handleCameraPreset('2d')}
           >
-            <Square size={13} /> 2D 正视
+            <Square size={13} /> <span className="dock-txt-full">2D 正视</span>
+            <span className="dock-txt-short">2D</span>
           </button>
           <button
             type="button"
             className={`dock-seg-btn ${activeCamPreset === '3d' ? 'active' : ''}`}
             onClick={() => handleCameraPreset('3d')}
           >
-            <Box size={13} /> 3D 立体
+            <Box size={13} /> <span className="dock-txt-full">3D 立体</span>
+            <span className="dock-txt-short">3D</span>
           </button>
           <button
             type="button"
             className={`dock-seg-btn ${activeCamPreset === 'first-person' ? 'active' : ''}`}
             onClick={() => handleCameraPreset('first-person')}
           >
-            <Eye size={13} /> 第一人称
+            <Eye size={13} /> <span>第一人称</span>
           </button>
         </div>
 
@@ -809,7 +818,8 @@ export const App: React.FC = () => {
             onClick={() => handlePatchParams({ showHand: !params.showHand })}
             title="呼出或隐藏 3D 手模"
           >
-            <Hand size={14} /> {params.showHand ? '3D 手' : '无手'}
+            <Hand size={14} /> <span className="dock-txt-full">{params.showHand ? '3D 手' : '无手'}</span>
+            <span className="dock-txt-short">手</span>
           </button>
 
           <button
@@ -818,7 +828,8 @@ export const App: React.FC = () => {
             onClick={() => handlePatchParams({ showFieldLines: !params.showFieldLines })}
             title="开启或隐藏 3D 磁感线"
           >
-            <Magnet size={14} /> 磁感线
+            <Magnet size={14} /> <span className="dock-txt-full">磁感线</span>
+            <span className="dock-txt-short">磁场</span>
           </button>
 
           {(sceneId === 'parallel-wires' ||
@@ -832,7 +843,8 @@ export const App: React.FC = () => {
               onClick={() => handlePatchParams({ showMotionTrend: !params.showMotionTrend })}
               title="开启或关闭理想化运动趋势（轨迹 / 相吸相斥 / 螺旋线）"
             >
-              <TrendingUp size={14} /> 运动趋势
+              <TrendingUp size={14} /> <span className="dock-txt-full">运动趋势</span>
+              <span className="dock-txt-short">趋势</span>
             </button>
           )}
 
@@ -857,6 +869,7 @@ export const App: React.FC = () => {
           data-liquid-glass="sheet"
           data-glass-radius="24"
         >
+          <div className="sheet-grabber" aria-hidden="true" />
           <div className="sheet-header">
             <span className="sheet-title">{activeMeta.shortName} · 参数设置</span>
             <div className="sheet-header-actions">

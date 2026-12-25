@@ -1286,7 +1286,13 @@ body,
   color: var(--text-muted);
 }
 
-/* Responsive adjustments for iPad Split View & narrow viewports */
+.scene-title-mobile,
+.dock-txt-short,
+.sheet-grabber {
+  display: none;
+}
+
+/* Responsive adjustments for iPad Split View & Mobile Portrait */
 @media (max-width: 1120px) {
   .axis-legend {
     display: none;
@@ -1298,12 +1304,203 @@ body,
     display: none;
   }
   .glass-icon-btn {
-    padding: 0 9px;
+    width: 32px;
+    padding: 0;
+    justify-content: center;
   }
   .hud-card:not(.collapsed) {
-    width: 248px;
+    width: 260px;
+  }
+}
+
+/* Native iOS Mobile Portrait Layout (<= 700px: iPhone SE / 15 / 16 Pro Max) */
+@media (max-width: 700px) {
+  .floating-top-left {
+    top: max(10px, env(safe-area-inset-top));
+    left: 10px;
+    right: 10px;
+    gap: 8px;
+  }
+  .floating-top-right {
+    top: max(10px, env(safe-area-inset-top));
+    right: 10px;
+  }
+
+  /* Compact scene capsule on mobile so it NEVER collides with top-right utility capsule */
+  .scene-pill-wrap {
+    padding: 3px 4px;
+    max-width: calc(100vw - 208px);
+  }
+  .pill-nav-arrow,
+  .scene-title-desktop,
+  .scene-trigger-badge {
+    display: none;
+  }
+  .scene-title-mobile {
+    display: inline;
+    font-size: 13.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .scene-trigger-btn {
+    padding: 5px 8px;
+    gap: 6px;
+  }
+
+  /* Compact top-right utility capsule */
+  .utility-capsule {
+    padding: 3px;
+    gap: 1px;
+  }
+  .glass-icon-btn {
+    width: 31px;
+    height: 31px;
+  }
+  .capsule-divider {
+    margin: 0 1px;
+  }
+
+  /* Full-width centered Scene Picker Popover on mobile */
+  .scene-popover {
+    position: fixed;
+    top: calc(max(10px, env(safe-area-inset-top)) + 48px);
+    left: 10px;
+    right: 10px;
+    width: auto;
+    max-width: none;
+    max-height: 66dvh;
+    padding: 12px;
   }
   .popover-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .popover-item {
+    padding: 8px 9px;
+  }
+  .popover-item-desc {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* Sleek compact HUD card on mobile */
+  .hud-card.collapsed {
+    max-width: calc(100vw - 20px);
+    padding: 5px 11px;
+  }
+  .hud-formula-inline {
+    font-size: 11.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: calc(100vw - 64px);
+  }
+  .hud-card:not(.collapsed) {
+    width: calc(100vw - 20px);
+    max-width: none;
+    max-height: 34dvh;
+    overflow-y: auto;
+  }
+
+  /* Two-row centered non-overflowing bottom dock on mobile */
+  .bottom-dock-wrap {
+    bottom: max(10px, env(safe-area-inset-bottom));
+    left: 10px;
+    right: 10px;
+    transform: none;
+    max-width: none;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    overflow: visible;
+    padding: 0;
+  }
+  .bottom-dock-wrap.sheet-open-mobile-hide {
+    display: none;
+  }
+  .dock-capsule {
+    padding: 3px;
+    gap: 1px;
+  }
+  .dock-seg-btn {
+    height: 32px;
+    padding: 0 9px;
+    font-size: 12px;
+  }
+  .dock-txt-full {
+    display: none;
+  }
+  .dock-txt-short {
+    display: inline;
+  }
+  .stepper-label-btn {
+    height: 32px;
+    padding: 0 9px;
+    font-size: 11.5px;
+  }
+  .stepper-arrow-btn {
+    width: 28px;
+    height: 28px;
+  }
+
+  /* Native iOS Liquid Glass Bottom Sheet for Inspector & GIF Studio */
+  .sheet-grabber {
+    display: block;
+    width: 38px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--glass-divider);
+    margin: 7px auto 0;
+    flex-shrink: 0;
+  }
+  .floating-inspector,
+  .gif-drawer {
+    top: auto;
+    left: 10px;
+    right: 10px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    width: auto;
+    max-width: none;
+    height: 46dvh;
+    max-height: 420px;
+    border-radius: 26px;
+    animation: slideUpSheet 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .gif-drawer {
+    height: 54dvh;
+    max-height: 480px;
+  }
+  .sheet-header {
+    padding: 8px 14px 9px;
+  }
+  .sheet-scroll {
+    padding: 10px 12px 14px;
+    gap: 12px;
+  }
+
+  /* Compact annotation bar on mobile */
+  .annotation-bar {
+    top: calc(max(10px, env(safe-area-inset-top)) + 46px);
+    padding: 5px 10px;
+    gap: 6px;
+    border-radius: 18px;
+  }
+  .annotation-tag {
+    display: none;
+  }
+}
+
+@keyframes slideUpSheet {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }

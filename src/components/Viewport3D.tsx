@@ -120,7 +120,15 @@ export const Viewport3D = React.forwardRef<Viewport3DHandle, Viewport3DProps>(
 
       const width = Math.max(container.clientWidth, 320);
       const height = Math.max(container.clientHeight, 240);
-      const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
+      const initAspect = width / height;
+      const computeResponsiveFov = (aspect: number) =>
+        aspect < 1.0 ? THREE.MathUtils.clamp(40 / Math.pow(aspect, 0.52), 40, 66) : 40;
+      const camera = new THREE.PerspectiveCamera(
+        computeResponsiveFov(initAspect),
+        initAspect,
+        0.1,
+        100,
+      );
       camera.position.set(5.4, 5.0, 6.4);
       cameraRef.current = camera;
 
@@ -284,7 +292,9 @@ export const Viewport3D = React.forwardRef<Viewport3DHandle, Viewport3DProps>(
         const w = Math.max(container.clientWidth, 100);
         const h = Math.max(container.clientHeight, 100);
         const curDpr = rendererRef.current.getPixelRatio();
-        cameraRef.current.aspect = w / h;
+        const aspect = w / h;
+        cameraRef.current.aspect = aspect;
+        cameraRef.current.fov = computeResponsiveFov(aspect);
         cameraRef.current.updateProjectionMatrix();
         rendererRef.current.setSize(w, h);
         glassPassRef.current?.resize(w * curDpr, h * curDpr, w, h);
