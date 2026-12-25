@@ -2,22 +2,25 @@
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Apple Light Porcelain + Real WebGL Liquid Glass DOM Shell */
-  --bg-canvas: #f2f5fa;
-  --glass-bg: rgba(255, 255, 255, 0.08);
-  --glass-bg-strong: rgba(255, 255, 255, 0.14);
-  --glass-bg-subtle: rgba(15, 23, 42, 0.055);
-  --glass-bg-hover: rgba(15, 23, 42, 0.11);
-  --glass-border: rgba(255, 255, 255, 0.72);
-  --glass-outline: rgba(15, 23, 42, 0.08);
-  --glass-divider: rgba(15, 23, 42, 0.11);
-  --glass-inner-glow: inset 0 1.5px 1px rgba(255, 255, 255, 0.88), inset 0 -1px 1.5px rgba(255, 255, 255, 0.35), inset 1px 0 1px rgba(255, 255, 255, 0.45);
-  --glass-shadow: 0 16px 40px rgba(15, 23, 42, 0.10), 0 1px 3px rgba(15, 23, 42, 0.05);
-  --glass-shadow-sm: 0 8px 22px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+  /* Apple Light Porcelain + Real WebGL Liquid Glass (High-Contrast Vibrancy) */
+  color-scheme: light only;
+  --ui-zoom: 1;
+  --bg-canvas: #eef2f8;
+  --glass-bg: rgba(235, 240, 248, 0.44);
+  --glass-bg-strong: rgba(240, 244, 250, 0.62);
+  --glass-bg-subtle: rgba(15, 23, 42, 0.085);
+  --glass-bg-hover: rgba(15, 23, 42, 0.14);
+  --glass-border: rgba(255, 255, 255, 0.85);
+  --glass-outline: rgba(15, 23, 42, 0.20);
+  --glass-divider: rgba(15, 23, 42, 0.16);
+  --glass-inner-glow: inset 0 1.5px 1px rgba(255, 255, 255, 0.92), inset 0 -1px 1.5px rgba(15, 23, 42, 0.08), inset 1px 0 1px rgba(255, 255, 255, 0.55);
+  --glass-shadow: 0 16px 40px rgba(15, 23, 42, 0.14), 0 1px 3px rgba(15, 23, 42, 0.10);
+  --glass-shadow-sm: 0 8px 22px rgba(15, 23, 42, 0.11), 0 1px 2px rgba(15, 23, 42, 0.08);
 
-  --text-primary: #1d1d1f;
-  --text-secondary: #515154;
-  --text-muted: #86868b;
+  --text-primary: #0b1120;
+  --text-secondary: #1e293b;
+  --text-muted: #334155;
+  --text-halo: 0 0.5px 1px rgba(255, 255, 255, 0.8);
 
   /* Apple System Semantic Accents */
   --sys-blue: #007aff;
@@ -34,21 +37,23 @@
 }
 
 [data-theme='dark'] {
+  color-scheme: dark only;
   --bg-canvas: #0b0d14;
-  --glass-bg: rgba(255, 255, 255, 0.04);
-  --glass-bg-strong: rgba(20, 22, 30, 0.18);
-  --glass-bg-subtle: rgba(255, 255, 255, 0.09);
-  --glass-bg-hover: rgba(255, 255, 255, 0.16);
-  --glass-border: rgba(255, 255, 255, 0.24);
-  --glass-outline: rgba(0, 0, 0, 0.45);
-  --glass-divider: rgba(255, 255, 255, 0.13);
-  --glass-inner-glow: inset 0 1.5px 1px rgba(255, 255, 255, 0.26), inset 0 -1px 1.5px rgba(255, 255, 255, 0.08), inset 1px 0 1px rgba(255, 255, 255, 0.12);
+  --glass-bg: rgba(18, 22, 32, 0.34);
+  --glass-bg-strong: rgba(20, 24, 34, 0.56);
+  --glass-bg-subtle: rgba(255, 255, 255, 0.11);
+  --glass-bg-hover: rgba(255, 255, 255, 0.18);
+  --glass-border: rgba(255, 255, 255, 0.28);
+  --glass-outline: rgba(0, 0, 0, 0.55);
+  --glass-divider: rgba(255, 255, 255, 0.16);
+  --glass-inner-glow: inset 0 1.5px 1px rgba(255, 255, 255, 0.28), inset 0 -1px 1.5px rgba(255, 255, 255, 0.08), inset 1px 0 1px rgba(255, 255, 255, 0.14);
   --glass-shadow: 0 22px 50px rgba(0, 0, 0, 0.56), 0 2px 8px rgba(0, 0, 0, 0.34);
   --glass-shadow-sm: 0 10px 26px rgba(0, 0, 0, 0.44);
 
-  --text-primary: #f5f5f7;
-  --text-secondary: #c7c7cc;
-  --text-muted: #8e8e93;
+  --text-primary: #f8fafc;
+  --text-secondary: #dbe2ec;
+  --text-muted: #a1aab8;
+  --text-halo: 0 1px 2px rgba(0, 0, 0, 0.65);
 
   --sys-blue: #0a84ff;
   --sys-blue-tint: rgba(10, 132, 255, 0.22);
@@ -115,17 +120,19 @@ select {
   height: 100%;
 }
 
-/* Shared Liquid Glass Surface Primitives (backed by live WebGL SDF Refraction Pass!) */
+/* Shared Liquid Glass Surface Primitives (backed by live WebGL SDF Refraction + Apple Vibrancy Contrast!) */
 .glass-surface {
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-inner-glow), 0 0 0 0.5px var(--glass-outline);
+  text-shadow: var(--text-halo);
 }
 
 .glass-sheet {
   background: var(--glass-bg-strong);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-inner-glow), 0 0 0 0.5px var(--glass-outline);
+  text-shadow: var(--text-halo);
 }
 
 /* Top Floating Layer (Edge-to-Edge Freeform Style with safe-area fallbacks) */
@@ -368,6 +375,7 @@ select {
 .glass-icon-btn.active {
   background: var(--sys-blue);
   color: #ffffff;
+  text-shadow: none;
 }
 .glass-icon-btn.active-soft {
   background: var(--sys-blue-tint);
@@ -561,7 +569,7 @@ select {
   border-radius: 999px;
   border: none;
   background: transparent;
-  color: var(--text-secondary);
+  color: var(--text-primary);
   font-size: 12.5px;
   font-weight: 600;
   white-space: nowrap;
@@ -575,6 +583,7 @@ select {
 .dock-seg-btn.active {
   background: var(--text-primary);
   color: var(--bg-canvas);
+  text-shadow: none;
 }
 
 /* Classroom Stepper Pill (Keynote-style Next/Prev) */
@@ -1645,6 +1654,115 @@ select {
     padding: 4px 11px;
     font-size: 13px;
   }
+}
+
+/* Scale UI cleanly if an Android/Xiaomi browser forces a ~980px desktop viewport on a portrait phone! */
+[data-mobile='1'] .floating-top-left,
+[data-mobile='1'] .floating-top-right,
+[data-mobile='1'] .bottom-dock-wrap,
+[data-mobile='1'] .floating-inspector,
+[data-mobile='1'] .gif-drawer,
+[data-mobile='1'] .annotation-bar {
+  zoom: var(--ui-zoom, 1);
+}
+
+/* Also apply full mobile layout whenever JS detects data-mobile='1' (even if Xiaomi reports 980px width!) */
+[data-mobile='1'] .axis-legend,
+[data-mobile='1'] .pill-nav-arrow,
+[data-mobile='1'] .scene-title-desktop,
+[data-mobile='1'] .scene-trigger-badge,
+[data-mobile='1'] .glass-icon-btn .btn-txt,
+[data-mobile='1'] .dock-txt-full {
+  display: none;
+}
+[data-mobile='1'] .scene-title-mobile,
+[data-mobile='1'] .dock-txt-short {
+  display: inline;
+}
+[data-mobile='1'] .sheet-grabber {
+  display: block;
+  width: 42px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--glass-divider);
+  margin: 8px auto 0;
+  flex-shrink: 0;
+}
+[data-mobile='1'] .floating-top-left {
+  top: 10px;
+  top: max(10px, env(safe-area-inset-top));
+  left: 10px;
+  right: 10px;
+  gap: 8px;
+}
+[data-mobile='1'] .floating-top-right {
+  top: 10px;
+  top: max(10px, env(safe-area-inset-top));
+  right: 10px;
+}
+[data-mobile='1'] .scene-pill-wrap {
+  padding: 4px 6px;
+}
+[data-mobile='1'] .scene-trigger-btn {
+  min-height: 36px;
+  padding: 4px 9px;
+  font-size: 15px;
+  font-weight: 700;
+}
+[data-mobile='1'] .glass-icon-btn {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  justify-content: center;
+}
+[data-mobile='1'] .glass-icon-btn svg {
+  width: 18px;
+  height: 18px;
+}
+[data-mobile='1'] .bottom-dock-wrap {
+  bottom: 12px;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  left: 8px;
+  right: 8px;
+  transform: none;
+  max-width: none;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px;
+  overflow: visible;
+  padding: 0;
+}
+[data-mobile='1'] .bottom-dock-wrap.sheet-open-mobile-hide {
+  display: none;
+}
+[data-mobile='1'] .dock-seg-btn,
+[data-mobile='1'] .stepper-label-btn {
+  min-height: 38px;
+  height: 38px;
+  padding: 0 11px;
+  font-size: 13.5px;
+}
+[data-mobile='1'] .floating-inspector,
+[data-mobile='1'] .gif-drawer {
+  top: auto;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  bottom: max(10px, env(safe-area-inset-bottom));
+  width: auto;
+  max-width: none;
+  height: 48vh;
+  height: 48dvh;
+  max-height: 450px;
+  border-radius: 26px;
+}
+[data-mobile='1'] .dir-key {
+  min-height: 42px;
+  font-size: 14px;
+}
+[data-mobile='1'] .ios-seg-btn {
+  min-height: 40px;
+  font-size: 13px;
 }
 
 @keyframes slideUpSheet {

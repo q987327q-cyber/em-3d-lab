@@ -306,13 +306,15 @@ export const Viewport3D = React.forwardRef<Viewport3DHandle, Viewport3DProps>(
 
       const collectGlassRects = (): GlassRectInput[] => {
         const cRect = container.getBoundingClientRect();
+        const uiZoom =
+          parseFloat(document.documentElement.style.getPropertyValue('--ui-zoom')) || 1;
         const nodes = document.querySelectorAll<HTMLElement>('[data-liquid-glass]');
         const items: (GlassRectInput & { order: number })[] = [];
         nodes.forEach((el) => {
           const r = el.getBoundingClientRect();
           if (r.width < 4 || r.height < 4) return;
           const kindAttr = el.dataset.liquidGlass;
-          const radiusAttr = Number(el.dataset.glassRadius || '22');
+          const radiusAttr = Number(el.dataset.glassRadius || '22') * uiZoom;
           const order = kindAttr === 'popover' ? 2 : kindAttr === 'pill' ? 1 : 0;
           items.push({
             cx: r.left - cRect.left + r.width * 0.5,

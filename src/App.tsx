@@ -59,17 +59,34 @@ const SCENE_GROUPS: { title: string; ids: SceneId[] }[] = [
   { title: '自由空间搭建', ids: ['sandbox'] },
 ];
 
+function detectMobilePortraitLayout(): { isMobile: boolean; uiScale: number } {
+  if (typeof window === 'undefined') return { isMobile: false, uiScale: 1 };
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  const isCoarse = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+  const isTallPortrait = h > w * 1.2;
+  // Detect BOTH standard mobile viewports (<= 768px) AND Xiaomi/Android browsers stuck in ~980px desktop viewport on portrait phones!
+  const isFakeDesktopPhone = isCoarse && isTallPortrait && w > 640;
+  const isMobile = w <= 768 || isFakeDesktopPhone;
+  const uiScale = isFakeDesktopPhone ? Math.min(2.35, Math.max(1.35, w / 395)) : 1;
+  return { isMobile, uiScale };
+}
+
 export const App: React.FC = () => {
   const [sceneId, setSceneId] = useState<SceneId>('ampere');
   const [params, setParams] = useState<SceneParams>(() => getDefaultParamsForScene('ampere'));
-  const [theme, setTheme] = useState<ThemeMode>('light');
-  const [inspectorOpen, setInspectorOpen] = useState(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true,
+  // Auto-follow phone/tablet system dark mode so Xiaomi/iOS Dark Mode never clashes with a white canvas!
+  const [theme, setTheme] = useState<ThemeMode>(() =>
+    typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches
+      ? 'dark'
+      : 'light',
   );
+  const [inspectorOpen, setInspectorOpen] = useState(() => {
+    const { isMobile } = detectMobilePortraitLayout();
+    return !isMobile && (typeof window !== 'undefined' ? window.innerWidth >= 1024 : true);
+  });
   const [sceneMenuOpen, setSceneMenuOpen] = useState(false);
-  const [readoutExpanded, setReadoutExpanded] = useState(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 768 : true,
-  );
+  const [readoutExpanded, setReadoutExpanded] = useState(() => !detectMobilePortraitLayout().isMobile);
   const [annotationActive, setAnnotationActive] = useState(false);
   const [activeCamPreset, setActiveCamPreset] = useState<CameraPreset>('3d');
   const [readout, setReadout] = useState<PhysicsReadout | null>(null);
@@ -251,7 +268,24 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
+    document.documentElement.style.colorScheme = theme === 'dark' ? 'dark only' : 'light only';
   }, [theme]);
+
+  // Keep mobile portrait detection & fake-980px Android/Xiaomi UI scaling live on resize/orientation change!
+  useEffect(() => {
+    const syncLayout = () => {
+      const { isMobile, uiScale } = detectMobilePortraitLayout();
+      document.documentElement.setAttribute('data-mobile', isMobile ? '1' : '0');
+      document.documentElement.style.setProperty('--ui-zoom', String(uiScale));
+    };
+    syncLayout();
+    window.addEventListener('resize', syncLayout);
+    window.addEventListener('orientationchange', syncLayout);
+    return () => {
+      window.removeEventListener('resize', syncLayout);
+      window.removeEventListener('orientationchange', syncLayout);
+    };
+  }, []);
 
   useEffect(() => {
     return () => {

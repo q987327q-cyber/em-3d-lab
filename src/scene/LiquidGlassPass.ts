@@ -137,11 +137,16 @@ const FRAGMENT_SHADER = /* glsl */ `
         float luma = dot(refracted, vec3(0.299, 0.587, 0.114));
         refracted = mix(vec3(luma), refracted, 1.22);
 
-        // Crystal-clear adaptive tint (translucent enough to see refraction, clean enough for text!)
-        vec3 glassTint = uIsDark > 0.5 ? vec3(0.11, 0.125, 0.165) : vec3(0.985, 0.992, 1.0);
+        // Apple-style Adaptive Vibrancy Glass Tint:
+        // In Light mode: cool slightly-shaded translucent scrim so glass & dark ink stay razor-clear even over pure white paper!
+        // In Dark mode: rich smoked obsidian glass so luminous white ink pops cleanly over bright vectors!
+        float bgLuma = dot(refracted, vec3(0.299, 0.587, 0.114));
+        vec3 lightGlassTint = mix(vec3(0.95, 0.965, 0.99), vec3(0.91, 0.935, 0.975), smoothstep(0.75, 0.98, bgLuma));
+        vec3 darkGlassTint = vec3(0.085, 0.10, 0.14);
+        vec3 glassTint = uIsDark > 0.5 ? darkGlassTint : lightGlassTint;
         float tintMix = uIsDark > 0.5
-          ? mix(0.26, 0.48, kind)
-          : mix(0.22, 0.44, kind);
+          ? mix(0.46, 0.62, kind)
+          : mix(0.38, 0.54, kind);
         vec3 glassBody = mix(refracted, glassTint, tintMix);
 
         // Dynamic light direction subtly influenced by pointer/touch position
@@ -160,19 +165,19 @@ const FRAGMENT_SHADER = /* glsl */ `
 
         // Subtle prismatic dispersion sheen right on the specular bevel
         vec3 prismTint = vec3(
-          1.0 + 0.12 * n.x,
+          1.0 + 0.14 * n.x,
           1.0 + 0.06 * n.y,
-          1.0 - 0.12 * n.x
+          1.0 - 0.14 * n.x
         );
 
         vec3 specColor = (uIsDark > 0.5 ? vec3(0.86, 0.92, 1.0) : vec3(1.0)) * prismTint;
         float rimIntensity = (specTop * 0.92 + specOpp * 0.55 + specSide * 0.35 + 0.16);
-        glassBody += specColor * outerLip * rimIntensity * (uIsDark > 0.5 ? 0.52 : 0.78);
-        glassBody += specColor * innerBevelGlow * (specTop * 0.26 + 0.06) * (uIsDark > 0.5 ? 0.35 : 0.45);
+        glassBody += specColor * outerLip * rimIntensity * (uIsDark > 0.5 ? 0.55 : 0.72);
+        glassBody += specColor * innerBevelGlow * (specTop * 0.24 + 0.06) * (uIsDark > 0.5 ? 0.35 : 0.42);
 
-        // Crisp subtle refractive inner dark hairline for optical depth on light theme
-        float darkEdge = smoothstep(2.2, 0.4, -d) * smoothstep(-0.3, 0.4, -d);
-        glassBody -= vec3(uIsDark > 0.5 ? 0.04 : 0.065) * darkEdge * (1.0 - specTop);
+        // Crisp optical edge contrast hairline so glass silhouette never disappears over pure white backgrounds
+        float darkEdge = smoothstep(2.4, 0.35, -d) * smoothstep(-0.4, 0.45, -d);
+        glassBody -= vec3(uIsDark > 0.5 ? 0.04 : 0.11) * darkEdge * (1.0 - specTop * 0.65);
 
         color = mix(color, clamp(glassBody, 0.0, 1.0), mask);
       }
