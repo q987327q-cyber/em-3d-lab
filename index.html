@@ -16,9 +16,82 @@
     <link rel="icon" type="image/svg+xml" href="./icon.svg" />
     <link rel="apple-touch-icon" href="./icon.svg" />
     <title>3D 电磁学定则互动演示台 · 左手/右手/安培定则</title>
+    <style>
+      .boot-shell {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        background: #eef2f8;
+        color: #0b1120;
+        font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+        padding: 24px;
+        text-align: center;
+      }
+      @media (prefers-color-scheme: dark) {
+        .boot-shell {
+          background: #0b0d14;
+          color: #f8fafc;
+        }
+      }
+      .boot-spinner {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        border: 3px solid rgba(0, 122, 255, 0.2);
+        border-top-color: #007aff;
+        animation: bootSpin 0.8s linear infinite;
+      }
+      .boot-title {
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+      }
+      .boot-sub {
+        font-size: 12.5px;
+        opacity: 0.68;
+        max-width: 280px;
+        line-height: 1.5;
+      }
+      .boot-retry {
+        display: none;
+        margin-top: 4px;
+        padding: 8px 18px;
+        border-radius: 999px;
+        border: none;
+        background: #007aff;
+        color: #fff;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      @keyframes bootSpin {
+        to { transform: rotate(360deg); }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot-shell" id="boot-shell">
+        <div class="boot-spinner"></div>
+        <div class="boot-title">正在加载 3D 电磁学实验室…</div>
+        <div class="boot-sub" id="boot-sub">首次打开后将自动离线缓存，后续上课支持断网秒开</div>
+        <button class="boot-retry" id="boot-retry" type="button" onclick="location.reload()">网络较慢 · 点此重试</button>
+      </div>
+    </div>
+    <script>
+      setTimeout(function () {
+        var btn = document.getElementById('boot-retry');
+        var sub = document.getElementById('boot-sub');
+        if (btn && sub) {
+          sub.textContent = '国际线路加载较慢，请稍候片刻或点击重试（加载成功后即可离线秒开）';
+          btn.style.display = 'inline-block';
+        }
+      }, 7500);
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

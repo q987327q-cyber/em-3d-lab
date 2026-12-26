@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Box,
   ChevronDown,
@@ -38,10 +38,14 @@ import {
   SANDBOX_TEMPLATES,
 } from './scene/defaultData';
 import { Viewport3D, Viewport3DHandle } from './components/Viewport3D';
-import { AnnotationLayer } from './components/AnnotationLayer';
 import { ControlPanel } from './components/ControlPanel';
-import { GifStudioDrawer } from './components/GifStudioDrawer';
-import { exportStoryboardToGif } from './gif/gifExporter';
+
+const AnnotationLayer = React.lazy(() =>
+  import('./components/AnnotationLayer').then((m) => ({ default: m.AnnotationLayer })),
+);
+const GifStudioDrawer = React.lazy(() =>
+  import('./components/GifStudioDrawer').then((m) => ({ default: m.GifStudioDrawer })),
+);
 
 interface LiveTeachingStage {
   label: string;
@@ -476,6 +480,7 @@ export const App: React.FC = () => {
     const baseSnapshot = { ...params };
 
     try {
+      const { exportStoryboardToGif } = await import('./gif/gifExporter');
       const blob = await exportStoryboardToGif({
         steps: currentGifSteps,
         baseParams: baseSnapshot,
@@ -531,10 +536,14 @@ export const App: React.FC = () => {
           onReadoutChange={setReadout}
         />
 
-        <AnnotationLayer
-          active={annotationActive}
-          onClose={() => setAnnotationActive(false)}
-        />
+        {annotationActive && (
+          <Suspense fallback={null}>
+            <AnnotationLayer
+              active={annotationActive}
+              onClose={() => setAnnotationActive(false)}
+            />
+          </Suspense>
+        )}
       </main>
 
       {/* Top-Left Floating Spatial Cluster: Scene Picker Capsule */}
@@ -890,25 +899,29 @@ export const App: React.FC = () => {
         </aside>
       )}
 
-      {/* Floating Right Liquid Glass GIF Storyboard Studio Sheet */}
-      <GifStudioDrawer
-        open={gifOpen}
-        steps={currentGifSteps}
-        showLabels={params.showLabels}
-        onToggleLabels={() => handlePatchParams({ showLabels: !params.showLabels })}
-        isExporting={isExportingGif}
-        progress={gifProgress}
-        progressText={gifProgressText}
-        gifUrl={gifUrl}
-        gifBlob={gifBlob}
-        onClose={() => setGifOpen(false)}
-        onUpdateSteps={updateCurrentSteps}
-        onResetDefaultSteps={() => updateCurrentSteps(createDefaultGifSteps(sceneId, params))}
-        onCaptureCurrentStep={handleCaptureCurrentStep}
-        onPreviewStep={handlePreviewStep}
-        onPreviewAll={handlePreviewAll}
-        onExportGif={handleExportGif}
-      />
+      {/* Floating Right Liquid Glass GIF Storyboard Studio Sheet (lazy-loaded on demand) */}
+      {gifOpen && (
+        <Suspense fallback={null}>
+          <GifStudioDrawer
+            open={gifOpen}
+            steps={currentGifSteps}
+            showLabels={params.showLabels}
+            onToggleLabels={() => handlePatchParams({ showLabels: !params.showLabels })}
+            isExporting={isExportingGif}
+            progress={gifProgress}
+            progressText={gifProgressText}
+            gifUrl={gifUrl}
+            gifBlob={gifBlob}
+            onClose={() => setGifOpen(false)}
+            onUpdateSteps={updateCurrentSteps}
+            onResetDefaultSteps={() => updateCurrentSteps(createDefaultGifSteps(sceneId, params))}
+            onCaptureCurrentStep={handleCaptureCurrentStep}
+            onPreviewStep={handlePreviewStep}
+            onPreviewAll={handlePreviewAll}
+            onExportGif={handleExportGif}
+          />
+        </Suspense>
+      )}
     </div>
   );
 };

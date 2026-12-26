@@ -27,25 +27,32 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,svg,png,ico}'],
+        // Offline-first full precache: once opened once in China, every subsequent visit opens in <50ms
+        // even offline or during GitHub Pages international gateway packet loss!
+        globPatterns: ['**/*.{html,js,css,svg,png,ico,webmanifest}'],
+        navigateFallback: 'index.html',
+        ignoreURLParametersMatching: [/.*/],
         skipWaiting: true,
         clientsClaim: true,
         cleanupOutdatedCaches: true,
-        runtimeCaching: [
-          {
-            urlPattern: ({ request }) => request.mode === 'navigate',
-            handler: 'NetworkFirst',
-            options: {
-              cacheName: 'html-nav-cache',
-              networkTimeoutSeconds: 3,
-            },
-          },
-        ],
       },
     }),
   ],
   build: {
     target: 'es2020',
-    chunkSizeWarningLimit: 1200,
+    chunkSizeWarningLimit: 700,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/three')) return 'vendor-three';
+          if (id.includes('node_modules/react') || id.includes('node_modules/scheduler')) {
+            return 'vendor-react';
+          }
+          if (id.includes('node_modules/lucide-react')) return 'vendor-icons';
+          if (id.includes('node_modules/gifenc')) return 'vendor-gif';
+          return undefined;
+        },
+      },
+    },
   },
 });
